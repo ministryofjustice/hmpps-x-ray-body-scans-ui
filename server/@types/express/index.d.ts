@@ -18,7 +18,7 @@ export declare module 'express-session' {
 
 export declare global {
   namespace Express {
-    interface User {
+    interface User extends Partial<PrisonUser> {
       username: string
       token: string
       authSource: string
