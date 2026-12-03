@@ -150,6 +150,13 @@ export default class ScanController {
     const { prisonerNumber } = res.locals.prisoner
     const { username, activeCaseLoadId } = res.locals.user
 
+    const auditBase = {
+      correlationId: req.id,
+      who: username,
+      subjectId: prisonerNumber,
+      subjectType: 'PRISONER_ID',
+    }
+
     const result = createScanForm.safeParse(req.body)
     if (!result.success) {
       const errors = treeifyCreateScanFormErrors(result.error)
@@ -164,6 +171,10 @@ export default class ScanController {
     }
 
     try {
+      this.auditService
+        .logAuditEvent({ ...auditBase, what: 'CREATE_XRAY_BODY_SCAN_ATTEMPT' })
+        .catch(error => logger.error(error))
+
       const createScanResponse = await this.xrayBodyScansApiClient.createScan(
         prisonerNumber,
         createScanRequest,
@@ -171,14 +182,10 @@ export default class ScanController {
       )
       logger.info(`Scan ${createScanResponse.id} recorded`)
 
-      // TODO: confirm required audit event info
       this.auditService
         .logAuditEvent({
-          what: 'CREATE_XRAY_BODY_SCAN',
-          who: username,
-          subjectId: prisonerNumber,
-          subjectType: 'PRISONER_ID',
-          correlationId: req.id,
+          ...auditBase,
+          what: 'CREATE_XRAY_BODY_SCAN_SUCCESS',
           details: { scanId: createScanResponse.id },
         })
         .catch(error => logger.error(error))
@@ -186,6 +193,9 @@ export default class ScanController {
       await this.renderCreateScanSuccess(req, res, createScanResponse)
     } catch (error) {
       logger.error(error)
+      this.auditService
+        .logAuditEvent({ ...auditBase, what: 'CREATE_XRAY_BODY_SCAN_FAILURE' })
+        .catch(auditError => logger.error(auditError))
       this.renderCreateScanForm(req, res, {
         errors: { errors: [] },
         scanDateComponentsWithErrors: new Set(),

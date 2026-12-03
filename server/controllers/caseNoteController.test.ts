@@ -212,12 +212,21 @@ describe('postAddScanCaseNote', () => {
         { text: expectedText, prisonId: 'MDI' },
         username,
       )
-      expect(auditService.logAuditEvent).toHaveBeenCalledWith({
-        what: 'CREATE_XRAY_BODY_SCAN_CASE_NOTE',
+      const expectedAuditBase = {
         who: username,
         subjectId: prisonerNumber,
         subjectType: 'PRISONER_ID',
         correlationId,
+      }
+      expect(auditService.logAuditEvent).toHaveBeenCalledTimes(2)
+      expect(auditService.logAuditEvent).toHaveBeenCalledWith({
+        ...expectedAuditBase,
+        what: 'CREATE_XRAY_BODY_SCAN_CASE_NOTE_ATTEMPT',
+        details: { scanId },
+      })
+      expect(auditService.logAuditEvent).toHaveBeenCalledWith({
+        ...expectedAuditBase,
+        what: 'CREATE_XRAY_BODY_SCAN_CASE_NOTE_SUCCESS',
         details: { scanId },
       })
       expect(res.redirect).toHaveBeenCalledWith(`/prisoner/${prisonerNumber}/scan-overview#scan-history`)
@@ -280,6 +289,7 @@ Extra info
     expect(xrayBodyScansApiClient.createScanCaseNote).not.toHaveBeenCalled()
     expect(res.redirect).not.toHaveBeenCalled()
     expect(req.session.addedCaseNoteToScan).toBeUndefined()
+    expect(auditService.logAuditEvent).not.toHaveBeenCalled()
   })
 
   it('shows an error when the API call fails', async () => {
@@ -294,6 +304,25 @@ Extra info
     expect(res.redirect).not.toHaveBeenCalled()
     expect(logger.error).toHaveBeenCalledWith(expect.objectContaining({ responseStatus: 500 }))
     expect(req.session.addedCaseNoteToScan).toBeUndefined()
+
+    const expectedAuditBase = {
+      who: username,
+      subjectId: prisonerNumber,
+      subjectType: 'PRISONER_ID',
+      correlationId,
+    }
+
+    expect(auditService.logAuditEvent).toHaveBeenCalledTimes(2)
+    expect(auditService.logAuditEvent).toHaveBeenCalledWith({
+      ...expectedAuditBase,
+      what: 'CREATE_XRAY_BODY_SCAN_CASE_NOTE_ATTEMPT',
+      details: { scanId },
+    })
+    expect(auditService.logAuditEvent).toHaveBeenCalledWith({
+      ...expectedAuditBase,
+      what: 'CREATE_XRAY_BODY_SCAN_CASE_NOTE_FAILURE',
+      details: { scanId },
+    })
   })
 
   it('returns 404 when scan is not found', async () => {
@@ -303,6 +332,7 @@ Extra info
     expect(res.render).not.toHaveBeenCalled()
     expect(res.redirect).not.toHaveBeenCalled()
     expect(req.session.addedCaseNoteToScan).toBeUndefined()
+    expect(auditService.logAuditEvent).not.toHaveBeenCalled()
   })
 
   it('returns 404 for a NOMIS scan', async () => {
@@ -312,6 +342,7 @@ Extra info
     expect(res.render).not.toHaveBeenCalled()
     expect(res.redirect).not.toHaveBeenCalled()
     expect(req.session.addedCaseNoteToScan).toBeUndefined()
+    expect(auditService.logAuditEvent).not.toHaveBeenCalled()
   })
 
   it('returns 404 for a scan that already has a case note', async () => {
@@ -324,5 +355,6 @@ Extra info
     expect(res.render).not.toHaveBeenCalled()
     expect(res.redirect).not.toHaveBeenCalled()
     expect(req.session.addedCaseNoteToScan).toBeUndefined()
+    expect(auditService.logAuditEvent).not.toHaveBeenCalled()
   })
 })

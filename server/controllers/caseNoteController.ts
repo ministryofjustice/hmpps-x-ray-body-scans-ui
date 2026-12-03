@@ -62,6 +62,13 @@ export default class CaseNoteController {
   async postAddScanCaseNote(req: Request, res: Response): Promise<void> {
     const { prisoner, scan, user } = res.locals
 
+    const auditBase = {
+      who: user.username,
+      subjectId: prisoner.prisonerNumber,
+      subjectType: 'PRISONER_ID',
+      correlationId: req.id,
+    }
+
     if (!this.scanHasNoCaseNote(scan)) {
       throw new NotFound()
     }
@@ -76,19 +83,23 @@ export default class CaseNoteController {
     const text = this.buildCaseNoteText(scan, result.data.additionalDetails)
 
     try {
+      this.auditService
+        .logAuditEvent({
+          ...auditBase,
+          what: 'CREATE_XRAY_BODY_SCAN_CASE_NOTE_ATTEMPT',
+          details: { scanId: scan.id },
+        })
+        .catch(error => logger.error(error))
+
       // TODO: should scan.prisonId be used instead of user.activeCaseLoadId?? ie. case note is forced into location of scan irrespective of user
       const request: CreateScanCaseNoteRequest = { text, prisonId: user.activeCaseLoadId! }
       const caseNote = await this.xrayBodyScansApiClient.createScanCaseNote(scan.id, request, user.username)
       logger.info(`Created case note ${caseNote.id} for scan ${scan.id}`)
 
-      // TODO: confirm required audit event info
       this.auditService
         .logAuditEvent({
-          what: 'CREATE_XRAY_BODY_SCAN_CASE_NOTE',
-          who: user.username,
-          subjectId: prisoner.prisonerNumber,
-          subjectType: 'PRISONER_ID',
-          correlationId: req.id,
+          ...auditBase,
+          what: 'CREATE_XRAY_BODY_SCAN_CASE_NOTE_SUCCESS',
           details: { scanId: scan.id },
         })
         .catch(error => logger.error(error))
@@ -100,6 +111,13 @@ export default class CaseNoteController {
       res.redirect(`/prisoner/${prisoner.prisonerNumber}/scan-overview${returnParameters}#scan-history`)
     } catch (error) {
       logger.error(error)
+      this.auditService
+        .logAuditEvent({
+          ...auditBase,
+          what: 'CREATE_XRAY_BODY_SCAN_CASE_NOTE_FAILURE',
+          details: { scanId: scan.id },
+        })
+        .catch(auditError => logger.error(auditError))
       this.renderAddScanCaseNoteForm(req, res, scan, true)
     }
   }

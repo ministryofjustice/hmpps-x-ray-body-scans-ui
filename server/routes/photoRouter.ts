@@ -30,22 +30,40 @@ export function photoRouter(auditService: AuditService, prisonApiClient: PrisonA
     res.removeHeader('pragma')
 
     if (isGranted(CorePersonRecordPermission.read_photo, prisonerPermissions)) {
+      const auditBase = {
+        who: user.username,
+        subjectId: prisoner.prisonerNumber,
+        subjectType: 'PRISONER_ID',
+        correlationId: req.id,
+      }
+
       auditService
         .logAuditEvent({
-          what: 'VIEW_PHOTO',
-          who: user.username,
-          subjectId: prisoner.prisonerNumber,
-          subjectType: 'PRISONER_ID',
-          correlationId: req.id,
+          ...auditBase,
+          what: 'VIEW_PHOTO_ATTEMPT',
         })
         .catch(error => logger.error(error))
 
       try {
         const imageStream = await prisonApiClient.getPhoto(prisoner.prisonerNumber, false, user.username)
+
+        auditService
+          .logAuditEvent({
+            ...auditBase,
+            what: 'VIEW_PHOTO_SUCCESS',
+          })
+          .catch(error => logger.error(error))
+
         res.type('image/jpeg')
         imageStream.pipe(res)
       } catch (error) {
         logger.error(error, 'Cannot load photo from prison-api')
+        auditService
+          .logAuditEvent({
+            ...auditBase,
+            what: 'VIEW_PHOTO_FAILURE',
+          })
+          .catch(auditError => logger.error(auditError))
         sendPlaceholderPhoto(res)
       }
     } else {

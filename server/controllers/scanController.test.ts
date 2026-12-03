@@ -401,6 +401,12 @@ describe('getCreateScan', () => {
 })
 
 describe('postCreateScan', () => {
+  const expectedAuditBase = {
+    who: username,
+    subjectId: prisonerNumber,
+    subjectType: 'PRISONER_ID',
+    correlationId,
+  }
   beforeEach(() => {
     req.originalUrl = `/prisoner/${prisonerNumber}/record-scan`
   })
@@ -490,12 +496,14 @@ describe('postCreateScan', () => {
     )
     expect(res.redirect).not.toHaveBeenCalled()
     expect(logger.info).toHaveBeenCalledWith(`Scan ${scan.id} recorded`)
+    expect(auditService.logAuditEvent).toHaveBeenCalledTimes(2)
     expect(auditService.logAuditEvent).toHaveBeenCalledWith({
-      what: 'CREATE_XRAY_BODY_SCAN',
-      who: username,
-      subjectId: prisonerNumber,
-      subjectType: 'PRISONER_ID',
-      correlationId: req.id,
+      ...expectedAuditBase,
+      what: 'CREATE_XRAY_BODY_SCAN_ATTEMPT',
+    })
+    expect(auditService.logAuditEvent).toHaveBeenCalledWith({
+      ...expectedAuditBase,
+      what: 'CREATE_XRAY_BODY_SCAN_SUCCESS',
       details: { scanId: scan.id },
     })
     expect(auditService.logPageView).toHaveBeenCalledWith(Page.CREATE_SCAN_SUCCESS, {
@@ -602,6 +610,14 @@ describe('postCreateScan', () => {
     )
     expect(res.redirect).not.toHaveBeenCalled()
     expect(logger.error).toHaveBeenCalledWith(expect.objectContaining({ responseStatus: 500 }))
-    expect(auditService.logAuditEvent).not.toHaveBeenCalled()
+    expect(auditService.logAuditEvent).toHaveBeenCalledTimes(2)
+    expect(auditService.logAuditEvent).toHaveBeenCalledWith({
+      ...expectedAuditBase,
+      what: 'CREATE_XRAY_BODY_SCAN_ATTEMPT',
+    })
+    expect(auditService.logAuditEvent).toHaveBeenCalledWith({
+      ...expectedAuditBase,
+      what: 'CREATE_XRAY_BODY_SCAN_FAILURE',
+    })
   })
 })

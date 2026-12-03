@@ -41,6 +41,12 @@ afterEach(() => {
 })
 
 describe('photo router', () => {
+  const expectedAuditBase = {
+    who: user.username,
+    subjectId: prisoner.prisonerNumber,
+    subjectType: 'PRISONER_ID',
+    correlationId: expect.any(String),
+  }
   it('should redirect to auth error page when unauthorised', () => {
     mockGrantNoPrisonerPermissions()
     app = appWithAllRoutes({ services: mockServices })
@@ -78,12 +84,14 @@ describe('photo router', () => {
       .expect('Content-Type', 'image/jpeg')
       .expect('Cache-Control', 'private, max-age=86400')
       .expect(res => {
+        expect(auditService.logAuditEvent).toHaveBeenCalledTimes(2)
         expect(auditService.logAuditEvent).toHaveBeenCalledWith({
-          what: 'VIEW_PHOTO',
-          who: user.username,
-          subjectId: prisonerNumber,
-          subjectType: 'PRISONER_ID',
-          correlationId: expect.any(String),
+          ...expectedAuditBase,
+          what: 'VIEW_PHOTO_ATTEMPT',
+        })
+        expect(auditService.logAuditEvent).toHaveBeenCalledWith({
+          ...expectedAuditBase,
+          what: 'VIEW_PHOTO_SUCCESS',
         })
         expect(prisonApiClient.getPhoto).toHaveBeenCalledWith(prisonerNumber, false, user.username)
         const body = res.body as Buffer
@@ -101,12 +109,14 @@ describe('photo router', () => {
       .expect('Content-Type', 'image/png')
       .expect('Cache-Control', 'private, max-age=86400')
       .expect(res => {
+        expect(auditService.logAuditEvent).toHaveBeenCalledTimes(2)
         expect(auditService.logAuditEvent).toHaveBeenCalledWith({
-          what: 'VIEW_PHOTO',
-          who: user.username,
-          subjectId: prisonerNumber,
-          subjectType: 'PRISONER_ID',
-          correlationId: expect.any(String),
+          ...expectedAuditBase,
+          what: 'VIEW_PHOTO_ATTEMPT',
+        })
+        expect(auditService.logAuditEvent).toHaveBeenCalledWith({
+          ...expectedAuditBase,
+          what: 'VIEW_PHOTO_FAILURE',
         })
         expect(prisonApiClient.getPhoto).toHaveBeenCalledWith(prisonerNumber, false, user.username)
         const body = res.body as Buffer
