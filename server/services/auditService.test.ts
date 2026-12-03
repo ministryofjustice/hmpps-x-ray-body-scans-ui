@@ -50,7 +50,7 @@ describe('Audit service', () => {
       })
 
       expect(hmppsAuditClient.sendMessage).toHaveBeenCalledWith({
-        what: 'PAGE_VIEW_CREATE_SCAN',
+        what: 'VIEW_CREATE_XRAY_BODY_SCAN_FORM',
         who: 'user1',
         subjectId: 'subject123',
         subjectType: 'exampleType',

@@ -1,11 +1,11 @@
 import HmppsAuditClient, { type AuditEvent } from '../data/hmppsAuditClient'
 
 export enum Page {
-  SCAN_LIST = 'SCAN_LIST',
-  CREATE_SCAN = 'CREATE_SCAN',
-  CREATE_SCAN_SUCCESS = 'CREATE_SCAN_SUCCESS',
-  ADD_SCAN_CASE_NOTE = 'ADD_SCAN_CASE_NOTE',
-  VIEW_SCAN_CASE_NOTE = 'VIEW_SCAN_CASE_NOTE',
+  SCAN_LIST = 'XRAY_BODY_SCAN_LIST',
+  CREATE_SCAN = 'CREATE_XRAY_BODY_SCAN_FORM',
+  CREATE_SCAN_SUCCESS = 'CREATE_XRAY_BODY_SCAN_CONFIRMATION',
+  ADD_SCAN_CASE_NOTE = 'ADD_XRAY_BODY_SCAN_CASE_NOTE_FORM',
+  VIEW_SCAN_CASE_NOTE = 'XRAY_BODY_SCAN_CASE_NOTE',
 }
 
 export interface PageViewEventDetails {
@@ -26,7 +26,7 @@ export default class AuditService {
   async logPageView(page: Page, eventDetails: PageViewEventDetails) {
     const event: AuditEvent = {
       ...eventDetails,
-      what: `PAGE_VIEW_${page}`,
+      what: `VIEW_${page}`,
     }
     await this.hmppsAuditClient.sendMessage(event)
   }
