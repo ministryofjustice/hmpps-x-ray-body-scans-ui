@@ -6,7 +6,7 @@ import {
   getAlertTypeForCode,
 } from '@ministryofjustice/hmpps-connect-dps-shared-items'
 import logger from '../../logger'
-import { formatDisplayDate } from '../utils/dates'
+import { formatDisplayDate, todayInUk } from '../utils/dates'
 import { paginate, sortable } from '../utils/paginate'
 import { type CreateScanFormErrors, createScanForm, treeifyCreateScanFormErrors } from '../forms/createScanForm'
 import { listScansForm } from '../forms/listScansForm'
@@ -16,8 +16,6 @@ import type { CreateScanRequest, ListScansRequest, ScanResponse } from '../data/
 import type AuditService from '../services/auditService'
 import { Page } from '../services/auditService'
 import { PrisonService } from '../services/prisonService'
-
-const dayMillis = 24 * 60 * 60 * 1000
 
 export default class ScanController {
   constructor(
@@ -129,8 +127,8 @@ export default class ScanController {
     const { prisoner, user } = res.locals
     const { errors, scanDateComponentsWithErrors, createCallFailed } = createScanFormErrors ?? {}
 
-    const today = new Date()
-    const yesterday = new Date(today.getTime() - dayMillis)
+    const today = todayInUk()
+    const yesterday = today.subtract({ days: 1 })
 
     const locationNotActiveCaseload = prisoner.prisonId !== user.activeCaseLoad!.caseLoadId
 

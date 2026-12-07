@@ -15,7 +15,8 @@ describe('scan-specific permissions', () => {
   })
 
   it('should forbid adding a case note to an old scan in user’s active case load', () => {
-    expect(canAddCaseNotToScan(user, mockScanResponse(prisonerNumber, new Date(2026, 5, 2, 12), 'MDI'))).toBe(false)
+    const date = new Temporal.PlainDate(2026, 5, 2)
+    expect(canAddCaseNotToScan(user, mockScanResponse(prisonerNumber, date, 'MDI'))).toBe(false)
   })
 
   it('should allow adding a case note to a recent scan in user’s active case load', () => {

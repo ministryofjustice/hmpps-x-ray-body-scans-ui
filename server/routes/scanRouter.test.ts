@@ -13,6 +13,7 @@ import { mockPrisonNamesImpl } from '../testutils/mocks/prisonService'
 import { mockPrisoner } from '../testutils/mocks/prisonerSearchApi'
 import { mockServices } from '../testutils/mocks/services'
 import { mockScanSummaryResponse } from '../testutils/mocks/xrayBodyScansApi'
+import { todayInUk } from '../utils/dates'
 
 jest.mock('@ministryofjustice/hmpps-azure-telemetry')
 jest.mock('@ministryofjustice/hmpps-prison-permissions-lib', () => {
@@ -76,7 +77,11 @@ describe('scan router', () => {
     it('should allow access when permission is granted', () => {
       app = appWithAllRoutes({ services: mockServices })
       xrayBodyScansApiClient.getScanSummary.mockResolvedValueOnce(
-        mockScanSummaryResponse({ prisonerNumber, now: new Date(), relevantAlerts: [] }),
+        mockScanSummaryResponse({
+          prisonerNumber,
+          today: todayInUk(),
+          relevantAlerts: [],
+        }),
       )
       xrayBodyScansApiClient.listScans.mockResolvedValueOnce(emptyPageResponse())
 
@@ -109,7 +114,11 @@ describe('scan router', () => {
     ])('should track entry point from $scenario in Azure telemetry', ({ querystring, expectedEntryPoint }) => {
       app = appWithAllRoutes({ services: mockServices })
       xrayBodyScansApiClient.getScanSummary.mockResolvedValueOnce(
-        mockScanSummaryResponse({ prisonerNumber, now: new Date(), relevantAlerts: [] }),
+        mockScanSummaryResponse({
+          prisonerNumber,
+          today: todayInUk(),
+          relevantAlerts: [],
+        }),
       )
       xrayBodyScansApiClient.listScans.mockResolvedValueOnce(emptyPageResponse())
 

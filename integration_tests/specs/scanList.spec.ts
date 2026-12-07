@@ -1,6 +1,6 @@
 import { type Page, expect, test } from '@playwright/test'
 import { DEFAULT_ROLES, login, resetStubs } from '../testUtils'
-import { daysAgo, formatDisplayDate } from '../../server/utils/dates'
+import { daysAgo, formatDisplayDate, formatIsoDate, todayInUk } from '../../server/utils/dates'
 import type { ScanResponse } from '../../server/data/interfaces/xrayBodyScansApi'
 import { internalServerErrorResponse, notFoundErrorResponse } from '../../server/testutils/mocks/errorResponse'
 import { emptyPageResponse, pageResponse } from '../../server/testutils/pagination'
@@ -23,7 +23,7 @@ import xrayBodyScansApi from '../mockApis/xrayBodyScansApi'
 import AuthErrorPage from '../pages/authErrorPage'
 import ScanListPage from '../pages/scanListPage'
 
-const now = new Date() // cannot fix clock since backend runs in separate process with no mocking
+const today = todayInUk() // cannot fix clock since backend runs in separate process with no mocking
 const prisonerNumber = 'A1234BC'
 const prisoner = mockPrisoner(prisonerNumber)
 
@@ -55,7 +55,7 @@ test.describe('Scan list page', () => {
       prisonerSearchApi.stubGetPrisoner(prisonerNumber, {
         ...prisoner,
         previousPrisonId: 'LEI',
-        previousPrisonLeavingDate: daysAgo(5).toISOString(),
+        previousPrisonLeavingDate: formatIsoDate(daysAgo(5)),
       }),
     ])
   }
@@ -64,7 +64,7 @@ test.describe('Scan list page', () => {
     return Promise.all([
       xrayBodyScansApi.stubGetScanSummary(
         prisonerNumber,
-        mockScanSummaryResponse({ prisonerNumber, now, relevantAlerts: [] }),
+        mockScanSummaryResponse({ prisonerNumber, today, relevantAlerts: [] }),
         { includeAlerts: true },
       ),
       xrayBodyScansApi.stubListScans(prisonerNumber),
@@ -122,7 +122,7 @@ test.describe('Scan list page', () => {
       )
 
       // summary headings
-      const currentYear = now.getFullYear()
+      const currentYear = today.year
       await Promise.all([
         expect(
           scanListPage.summarySection.getByRole('heading', { name: 'X-ray body scans recorded in', level: 2 }),
@@ -214,7 +214,7 @@ test.describe('Scan list page', () => {
     const summaryScenarios = [
       {
         scenario: 'with no scans',
-        scanSummary: mockScanSummaryResponse({ prisonerNumber, now, relevantAlerts: [] }),
+        scanSummary: mockScanSummaryResponse({ prisonerNumber, today, relevantAlerts: [] }),
         expectedInfoBoxText: null,
         expectedCurrentYearCount: {
           count: 0,
@@ -226,7 +226,7 @@ test.describe('Scan list page', () => {
       },
       {
         scenario: 'with only 1 NOMIS scan',
-        scanSummary: mockScanSummaryResponse({ prisonerNumber, now, nomisCount: 1, relevantAlerts: [] }),
+        scanSummary: mockScanSummaryResponse({ prisonerNumber, today, nomisCount: 1, relevantAlerts: [] }),
         expectedInfoBoxText: '1 scan does not have a result available',
         expectedCurrentYearCount: {
           count: 1,
@@ -240,7 +240,7 @@ test.describe('Scan list page', () => {
         scenario: 'with NOMIS and DPS scans',
         scanSummary: mockScanSummaryResponse({
           prisonerNumber,
-          now,
+          today,
           dpsCount: 6,
           nomisCount: 3,
           positiveCount: 1,
@@ -260,7 +260,7 @@ test.describe('Scan list page', () => {
         scenario: 'nearing the scan limit',
         scanSummary: mockScanSummaryResponse({
           prisonerNumber,
-          now,
+          today,
           dpsCount: 101,
           positiveCount: 1,
           negativeCount: 100,
@@ -279,7 +279,7 @@ test.describe('Scan list page', () => {
         scenario: 'almost at the scan limit',
         scanSummary: mockScanSummaryResponse({
           prisonerNumber,
-          now,
+          today,
           nomisCount: 14,
           dpsCount: 101,
           positiveCount: 1,
@@ -299,7 +299,7 @@ test.describe('Scan list page', () => {
         scenario: 'at the scan limit',
         scanSummary: mockScanSummaryResponse({
           prisonerNumber,
-          now,
+          today,
           dpsCount: 106,
           nomisCount: 10,
           negativeCount: 100,
@@ -353,14 +353,14 @@ test.describe('Scan list page', () => {
     const alertsScenarios = [
       {
         scenario: 'with no relevant alerts',
-        scanSummary: mockScanSummaryResponse({ prisonerNumber, now, relevantAlerts: [] }),
+        scanSummary: mockScanSummaryResponse({ prisonerNumber, today, relevantAlerts: [] }),
         expectedAlertFlags: ['No scan alerts'],
       },
       {
         scenario: 'with an internal secretor alert',
         scanSummary: mockScanSummaryResponse({
           prisonerNumber,
-          now,
+          today,
           relevantAlerts: [mockInternalSecretorAlert],
         }),
         expectedAlertFlags: ['Internal secretor'],
@@ -369,7 +369,7 @@ test.describe('Scan list page', () => {
         scenario: 'with both relevant alerts',
         scanSummary: mockScanSummaryResponse({
           prisonerNumber,
-          now,
+          today,
           relevantAlerts: [mockInternalSecretorAlert, mockDoNotScanAlert],
         }),
         expectedAlertFlags: ['Internal secretor', 'Do not X-ray body scan'],
@@ -395,27 +395,27 @@ test.describe('Scan list page', () => {
         scenario: 'last year',
         yearTabIndex: 1,
         listScanRequest: {
-          fromScanDate: new Date(now.getFullYear() - 1, 0, 1, 12),
-          toScanDate: new Date(now.getFullYear() - 1, 11, 31, 12),
+          fromScanDate: new Temporal.PlainDate(today.year - 1, 1, 1),
+          toScanDate: new Temporal.PlainDate(today.year - 1, 12, 31),
         },
-        expectedSubheading: `Scans recorded in ${now.getFullYear() - 1}`,
-        expectedNoScansMessage: `No X-ray body scans have been recorded for this person in ${now.getFullYear() - 1}.`,
+        expectedSubheading: `Scans recorded in ${today.year - 1}`,
+        expectedNoScansMessage: `No X-ray body scans have been recorded for this person in ${today.year - 1}.`,
       },
       {
         scenario: '2 years ago',
         yearTabIndex: 2,
         listScanRequest: {
-          fromScanDate: new Date(now.getFullYear() - 2, 0, 1, 12),
-          toScanDate: new Date(now.getFullYear() - 2, 11, 31, 12),
+          fromScanDate: new Temporal.PlainDate(today.year - 2, 1, 1),
+          toScanDate: new Temporal.PlainDate(today.year - 2, 12, 31),
         },
-        expectedSubheading: `Scans recorded in ${now.getFullYear() - 2}`,
-        expectedNoScansMessage: `No X-ray body scans have been recorded for this person in ${now.getFullYear() - 2}.`,
+        expectedSubheading: `Scans recorded in ${today.year - 2}`,
+        expectedNoScansMessage: `No X-ray body scans have been recorded for this person in ${today.year - 2}.`,
       },
       {
         scenario: 'all years',
         yearTabIndex: 3,
         listScanRequest: {
-          fromScanDate: new Date(2000, 0, 1, 12),
+          fromScanDate: new Temporal.PlainDate(2000, 1, 1),
         },
         expectedSubheading: 'All scans recorded',
         expectedNoScansMessage: 'No X-ray body scans have been recorded for this person.',
@@ -434,14 +434,14 @@ test.describe('Scan list page', () => {
             prisonerNumber,
             mockScanSummaryResponse({
               prisonerNumber,
-              now,
+              today,
               relevantAlerts: [],
             }),
             { includeAlerts: true },
           ),
           xrayBodyScansApi.stubListScans(prisonerNumber, emptyPageResponse(), {
-            fromScanDate: new Date(now.getFullYear(), 0, 1, 12),
-            toScanDate: now,
+            fromScanDate: new Temporal.PlainDate(today.year, 1, 1),
+            toScanDate: today,
             page: 0,
           }),
         ])
@@ -453,11 +453,11 @@ test.describe('Scan list page', () => {
         ).toBeVisible()
         await expect(scanListPage.scanTable).not.toBeVisible()
         await expect(scanListPage.historySection).toContainText(
-          `No X-ray body scans have been recorded for this person in ${now.getFullYear()}.`,
+          `No X-ray body scans have been recorded for this person in ${today.year}.`,
         )
 
         // mock filtered scans
-        await xrayBodyScansApi.stubListScans(prisonerNumber, pageResponse([mockScanResponse(prisonerNumber, now)]), {
+        await xrayBodyScansApi.stubListScans(prisonerNumber, pageResponse([mockScanResponse(prisonerNumber, today)]), {
           ...listScanRequest,
           page: 0,
         })
@@ -492,7 +492,7 @@ test.describe('Scan list page', () => {
           prisonerNumber,
           mockScanSummaryResponse({
             prisonerNumber,
-            now,
+            today,
             relevantAlerts: [],
           }),
           { includeAlerts: true },
@@ -500,9 +500,9 @@ test.describe('Scan list page', () => {
         xrayBodyScansApi.stubListScans(
           prisonerNumber,
           pageResponse([
-            // my prison, just now
+            // my prison, today
             {
-              ...mockScanResponse(prisonerNumber, now),
+              ...mockScanResponse(prisonerNumber, today),
               id: '019fc832-0000-7000-0000-000000000001',
               prisonId: 'MDI',
               justification: 'REASONABLE_SUSPICION',
@@ -562,7 +562,7 @@ test.describe('Scan list page', () => {
 
       const scanListPage = await startOnScanListPage(page)
       await expect(scanListPage.getScanTableContents()).resolves.toEqual([
-        [formatDisplayDate(now), 'Moorland (HMP & YOI)', 'Reasonable suspicion', 'Positive', 'Add case note'],
+        [formatDisplayDate(today), 'Moorland (HMP & YOI)', 'Reasonable suspicion', 'Positive', 'Add case note'],
         [
           formatDisplayDate(daysAgo(1)),
           'Moorland (HMP & YOI)',
@@ -610,7 +610,7 @@ test.describe('Scan list page', () => {
             prisonerNumber,
             mockScanSummaryResponse({
               prisonerNumber,
-              now,
+              today,
               relevantAlerts: [],
             }),
             { includeAlerts: true },
@@ -660,8 +660,8 @@ test.describe('Scan list page', () => {
         scenario: 'last year',
         yearTabIndex: 1,
         listScanRequest: {
-          fromScanDate: new Date(now.getFullYear() - 1, 0, 1, 12),
-          toScanDate: new Date(now.getFullYear() - 1, 11, 31, 12),
+          fromScanDate: new Temporal.PlainDate(today.year - 1, 1, 1),
+          toScanDate: new Temporal.PlainDate(today.year - 1, 12, 31),
         },
         goToPage: 'page 10',
         finalPage: 9,
@@ -671,7 +671,7 @@ test.describe('Scan list page', () => {
         scenario: 'all years',
         yearTabIndex: 3,
         listScanRequest: {
-          fromScanDate: new Date(2000, 0, 1, 12),
+          fromScanDate: new Temporal.PlainDate(2000, 1, 1),
         },
         goToPage: 'next page',
         finalPage: 1,
@@ -679,7 +679,7 @@ test.describe('Scan list page', () => {
       },
     ]
     for (const { scenario, yearTabIndex, listScanRequest, goToPage, finalPage, expectShowing } of pageScenarios) {
-      const response = pageResponse(Array.from({ length: 20 }).map(() => mockLegacyScanResponse(prisonerNumber, now)))
+      const response = pageResponse(Array.from({ length: 20 }).map(() => mockLegacyScanResponse(prisonerNumber, today)))
       response.totalElements = 200
       response.totalPages = 10
 
@@ -689,7 +689,7 @@ test.describe('Scan list page', () => {
             prisonerNumber,
             mockScanSummaryResponse({
               prisonerNumber,
-              now,
+              today,
               relevantAlerts: [],
             }),
             { includeAlerts: true },
@@ -740,7 +740,7 @@ test.describe('Scan list page', () => {
     }
 
     test('Can sort scans by date in various tabs', async ({ page }) => {
-      const response = pageResponse(Array.from({ length: 20 }).map(() => mockScanResponse(prisonerNumber, now)))
+      const response = pageResponse(Array.from({ length: 20 }).map(() => mockScanResponse(prisonerNumber, today)))
       response.totalElements = 110
       response.totalPages = 6
 
@@ -749,7 +749,7 @@ test.describe('Scan list page', () => {
           prisonerNumber,
           mockScanSummaryResponse({
             prisonerNumber,
-            now,
+            today,
             relevantAlerts: [],
           }),
           { includeAlerts: true },
@@ -811,7 +811,7 @@ test.describe('Scan list page', () => {
       // go to all years and expect sort and page to reset
       await xrayBodyScansApi.stubListScans(prisonerNumber, response, {
         page: 0,
-        fromScanDate: new Date(2000, 0, 1, 12),
+        fromScanDate: new Temporal.PlainDate(2000, 1, 1),
       })
       await scanListPage.yearTabs.nth(3).getByRole('link').click()
       await expect(scanListPage.getScanTableHeaders()).resolves.toEqual(
@@ -833,7 +833,7 @@ test.describe('Scan list page', () => {
       test(`Can open ${scenario} in a modal window`, async ({ page }) => {
         const scans: ScanResponse[] = [
           {
-            ...mockScanResponse(prisonerNumber, now),
+            ...mockScanResponse(prisonerNumber, today),
             id: '019fc832-0000-7000-0000-000000000001',
             prisonId: 'MDI',
             justification: 'REASONABLE_SUSPICION',
@@ -842,7 +842,7 @@ test.describe('Scan list page', () => {
             outcomeDescription: 'Positive',
           },
           {
-            ...mockScanResponse(prisonerNumber, now),
+            ...mockScanResponse(prisonerNumber, today),
             id: '019fc832-0000-7000-0000-000000000002',
             prisonId: 'MDI',
             justification: 'REASONABLE_SUSPICION',
@@ -867,7 +867,7 @@ test.describe('Scan list page', () => {
             prisonerNumber,
             mockScanSummaryResponse({
               prisonerNumber,
-              now,
+              today,
               relevantAlerts: [],
             }),
             { includeAlerts: true },
@@ -917,7 +917,7 @@ test.describe('Scan list page', () => {
     await Promise.all([
       xrayBodyScansApi.stubGetScanSummary(
         prisonerNumber,
-        mockScanSummaryResponse({ prisonerNumber, now, relevantAlerts: [] }),
+        mockScanSummaryResponse({ prisonerNumber, today, relevantAlerts: [] }),
         { includeAlerts: true },
       ),
       xrayBodyScansApi.stubListScans(prisonerNumber, internalServerErrorResponse),

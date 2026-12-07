@@ -2,7 +2,7 @@ import type { Request, Response } from 'express'
 import { NotFound } from 'http-errors'
 import logger from '../../logger'
 import { user } from '../routes/testutils/appSetup'
-import { fixedClock, now } from '../testutils/fixedClock'
+import { fixedClock, today } from '../testutils/fixedClock'
 import { mockAuditService } from '../testutils/mocks/auditService'
 import { internalServerErrorResponse, mockThrownError } from '../testutils/mocks/errorResponse'
 import { mockPrisoner } from '../testutils/mocks/prisonerSearchApi'
@@ -10,6 +10,7 @@ import { mockLegacyScanResponse, mockScanResponse, mockScanCaseNoteResponse } fr
 import { XrayBodyScansApiClient } from '../data/xrayBodyScansApiClient'
 import type { ScanResponse } from '../data/interfaces/xrayBodyScansApi'
 import AuditService, { Page } from '../services/auditService'
+import { nowInUk } from '../utils/dates'
 import CaseNoteController from './caseNoteController'
 
 jest.mock('../../logger')
@@ -23,7 +24,7 @@ const prisonerNumber = 'A1234BC'
 const prisoner = mockPrisoner(prisonerNumber)
 const username = 'user1'
 const correlationId = 'correlation-id'
-const scan = mockScanResponse(prisonerNumber, now)
+const scan = mockScanResponse(prisonerNumber, today)
 const scanId = scan.id
 const caseNote = mockScanCaseNoteResponse(scan)
 const caseNoteId = caseNote.id
@@ -38,7 +39,7 @@ beforeAll(() => {
   caseNote.amendments.push({
     text: 'Moved to seg',
     createdBy: scan.createdBy,
-    createdAt: new Date(),
+    createdAt: nowInUk(),
   })
 })
 
@@ -95,7 +96,7 @@ describe('getScanCaseNote', () => {
   })
 
   it('returns 404 for a NOMIS scan', async () => {
-    res.locals.scan = mockLegacyScanResponse(prisonerNumber, now) as unknown as ScanResponse
+    res.locals.scan = mockLegacyScanResponse(prisonerNumber, today) as unknown as ScanResponse
 
     await expect(caseNoteController.getScanCaseNote(req, res)).rejects.toThrow(new NotFound())
 
@@ -146,7 +147,7 @@ describe('getAddScanCaseNote', () => {
   })
 
   it('returns 404 for a NOMIS scan', async () => {
-    res.locals.scan = mockLegacyScanResponse(prisonerNumber, now) as unknown as ScanResponse
+    res.locals.scan = mockLegacyScanResponse(prisonerNumber, today) as unknown as ScanResponse
     await expect(caseNoteController.getAddScanCaseNote(req, res)).rejects.toThrow(new NotFound())
 
     expect(res.render).not.toHaveBeenCalled()
@@ -336,7 +337,7 @@ Extra info
   })
 
   it('returns 404 for a NOMIS scan', async () => {
-    res.locals.scan = mockLegacyScanResponse(prisonerNumber, now) as unknown as ScanResponse
+    res.locals.scan = mockLegacyScanResponse(prisonerNumber, today) as unknown as ScanResponse
     await expect(caseNoteController.postAddScanCaseNote(req, res)).rejects.toThrow(new NotFound())
 
     expect(res.render).not.toHaveBeenCalled()
