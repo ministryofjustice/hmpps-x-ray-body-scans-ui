@@ -221,26 +221,29 @@ describe('createScanForm', () => {
       expect(scanDateComponentsWithErrors).toEqual(new Set(['scanDate-month', 'scanDate-year']))
     })
 
-    it.each([['30', '2', '2026', new Date(2026, 2, 3, 12)]])('invalid scan date %s/%s/%s', (day, month, year, now) => {
-      fixedClock(now)
-      const result = createScanForm.safeParse({
-        scanDateOption: 'other',
-        'scanDate-day': day,
-        'scanDate-month': month,
-        'scanDate-year': year,
-        justification: 'INTELLIGENCE',
-        outcome: 'NEGATIVE',
-      } satisfies CreateScanFormInput)
-      expect(result.success).toBe(false)
-      expect(result.data).toBeUndefined()
+    it.each([['30', '2', '2026', new Temporal.PlainDateTime(2026, 3, 3, 12)]])(
+      'invalid scan date %s/%s/%s',
+      (day, month, year, now) => {
+        fixedClock(now)
+        const result = createScanForm.safeParse({
+          scanDateOption: 'other',
+          'scanDate-day': day,
+          'scanDate-month': month,
+          'scanDate-year': year,
+          justification: 'INTELLIGENCE',
+          outcome: 'NEGATIVE',
+        } satisfies CreateScanFormInput)
+        expect(result.success).toBe(false)
+        expect(result.data).toBeUndefined()
 
-      const { errors, scanDateComponentsWithErrors } = treeifyCreateScanFormErrors(result.error!)
-      expect(errors).toEqual({
-        errors: [],
-        properties: { scanDate: { errors: ['Enter a real date'] } },
-      })
-      expect(scanDateComponentsWithErrors).toEqual(new Set())
-    })
+        const { errors, scanDateComponentsWithErrors } = treeifyCreateScanFormErrors(result.error!)
+        expect(errors).toEqual({
+          errors: [],
+          properties: { scanDate: { errors: ['Enter a real date'] } },
+        })
+        expect(scanDateComponentsWithErrors).toEqual(new Set())
+      },
+    )
 
     it('future scan date', () => {
       const result = createScanForm.safeParse({

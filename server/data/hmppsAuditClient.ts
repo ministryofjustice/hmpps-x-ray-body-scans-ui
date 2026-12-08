@@ -1,5 +1,6 @@
 import { SendMessageCommand, SQSClient } from '@aws-sdk/client-sqs'
 import logger from '../../logger'
+import { formatIsoDateTime, nowInUk } from '../utils/dates'
 
 export interface AuditEvent {
   what: string
@@ -51,7 +52,7 @@ export default class HmppsAuditClient {
       ...event,
       details: JSON.stringify(event.details),
       service: this.serviceName,
-      when: new Date().toISOString(),
+      when: formatIsoDateTime(nowInUk()),
     }
 
     try {

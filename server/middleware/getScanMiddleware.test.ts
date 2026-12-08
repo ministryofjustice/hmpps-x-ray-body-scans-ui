@@ -3,12 +3,13 @@ import { NotFound } from 'http-errors'
 import type { XrayBodyScansApiClient } from '../data/xrayBodyScansApiClient'
 import { mockPrisoner } from '../testutils/mocks/prisonerSearchApi'
 import { mockScanResponse } from '../testutils/mocks/xrayBodyScansApi'
+import { todayInUk } from '../utils/dates'
 import { getScanMiddleware } from './getScanMiddleware'
 
 describe('getScanMiddleware', () => {
   const prisonerNumber = 'A1234BC'
   const prisoner = mockPrisoner(prisonerNumber)
-  const scan = mockScanResponse(prisonerNumber, new Date())
+  const scan = mockScanResponse(prisonerNumber, todayInUk())
   const scanId = scan.id
   let xrayBodyScansApiClient: jest.Mocked<XrayBodyScansApiClient>
 

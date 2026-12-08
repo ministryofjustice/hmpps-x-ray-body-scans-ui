@@ -1,6 +1,6 @@
 import { type Page, expect, test } from '@playwright/test'
 import { DEFAULT_ROLES, login, resetStubs } from '../testUtils'
-import { daysAgo, formatIsoDate } from '../../server/utils/dates'
+import { daysAgo, formatIsoDate, todayInUk } from '../../server/utils/dates'
 import type { ScanResponse } from '../../server/data/interfaces/xrayBodyScansApi'
 import { badRequestErrorResponse, notFoundErrorResponse } from '../../server/testutils/mocks/errorResponse'
 import { caseloadLEI } from '../../server/testutils/mocks/prisonApi'
@@ -132,7 +132,7 @@ test.describe('Create scan page', () => {
         prisonerSearchApi.stubGetPrisoner(prisonerNumber, {
           ...prisoner,
           previousPrisonId: 'LEI',
-          previousPrisonLeavingDate: daysAgo(5).toISOString(),
+          previousPrisonLeavingDate: formatIsoDate(daysAgo(5)),
         }),
       ])
     }
@@ -234,7 +234,7 @@ test.describe('Create scan page', () => {
     }
 
     test('Can record a negative scan for today', async ({ page }) => {
-      const now = new Date()
+      const today = todayInUk()
 
       const createScanPage = await startOnCreateScanPage(page)
 
@@ -252,7 +252,7 @@ test.describe('Create scan page', () => {
       )
 
       const response: ScanResponse = {
-        ...mockScanResponse(prisonerNumber, now),
+        ...mockScanResponse(prisonerNumber, today),
         justification: 'INTELLIGENCE',
         justificationDescription: 'Intelligence-led cohort',
         outcome: 'NEGATIVE',
@@ -263,7 +263,7 @@ test.describe('Create scan page', () => {
           prisonerNumber,
           {
             prisonId: 'MDI',
-            scanDate: formatIsoDate(now),
+            scanDate: formatIsoDate(today),
             justification: 'INTELLIGENCE',
             outcome: 'NEGATIVE',
             createdBy: 'USER1',
@@ -274,7 +274,7 @@ test.describe('Create scan page', () => {
           prisonerNumber,
           mockScanSummaryResponse({
             prisonerNumber,
-            now,
+            today,
             relevantAlerts: [],
           }),
           { includeAlerts: true },
@@ -287,7 +287,7 @@ test.describe('Create scan page', () => {
 
       await expect(createScanSuccessPage.panel).toContainText('Name: John Smith')
       await expect(createScanSuccessPage.getSummaryList()).resolves.toEqual([
-        { key: 'Date', value: expect.stringContaining(String(now.getFullYear())) },
+        { key: 'Date', value: expect.stringContaining(today.year.toString()) },
         { key: 'Reason', value: 'Intelligence-led cohort' },
         { key: 'Result', value: 'Negative' },
       ])
@@ -342,7 +342,7 @@ test.describe('Create scan page', () => {
           prisonerNumber,
           mockScanSummaryResponse({
             prisonerNumber,
-            now: new Date(),
+            today: todayInUk(),
             relevantAlerts: [mockDoNotScanAlert],
           }),
           { includeAlerts: true },
@@ -355,7 +355,7 @@ test.describe('Create scan page', () => {
 
       await expect(createScanSuccessPage.panel).toContainText('Name: John Smith')
       await expect(createScanSuccessPage.getSummaryList()).resolves.toEqual([
-        { key: 'Date', value: expect.stringContaining(String(yesterday.getFullYear())) },
+        { key: 'Date', value: expect.stringContaining(yesterday.year.toString()) },
         { key: 'Reason', value: 'Reasonable suspicion' },
         { key: 'Result', value: 'Positive' },
       ])
@@ -411,7 +411,7 @@ test.describe('Create scan page', () => {
             prisonerNumber,
             mockScanSummaryResponse({
               prisonerNumber,
-              now: new Date(),
+              today: todayInUk(),
               relevantAlerts: [mockInternalSecretorAlert],
             }),
             { includeAlerts: true },
@@ -439,7 +439,7 @@ test.describe('Create scan page', () => {
     }
 
     test('Can record a scan and link back to WPIP for users who came from there', async ({ page }) => {
-      const now = new Date()
+      const today = todayInUk()
 
       let createScanPage = await startOnCreateScanPage(page, '?wpipReturnPath=%2Frecent-arrivals%3Fsearch%3DJohn')
 
@@ -448,7 +448,7 @@ test.describe('Create scan page', () => {
       await createScanPage.checkRadioButton('Negative')
 
       const response: ScanResponse = {
-        ...mockScanResponse(prisonerNumber, now),
+        ...mockScanResponse(prisonerNumber, today),
         justification: 'INTELLIGENCE',
         justificationDescription: 'Intelligence-led cohort',
         outcome: 'NEGATIVE',
@@ -459,7 +459,7 @@ test.describe('Create scan page', () => {
           prisonerNumber,
           {
             prisonId: 'MDI',
-            scanDate: formatIsoDate(now),
+            scanDate: formatIsoDate(today),
             justification: 'INTELLIGENCE',
             outcome: 'NEGATIVE',
             createdBy: 'USER1',
@@ -470,7 +470,7 @@ test.describe('Create scan page', () => {
           prisonerNumber,
           mockScanSummaryResponse({
             prisonerNumber,
-            now,
+            today: todayInUk(),
             relevantAlerts: [],
           }),
           { includeAlerts: true },
@@ -571,7 +571,7 @@ test.describe('Create scan page', () => {
         prisonerNumber,
         {
           prisonId: 'MDI',
-          scanDate: formatIsoDate(new Date()),
+          scanDate: formatIsoDate(todayInUk()),
           justification: 'INTELLIGENCE',
           outcome: 'NEGATIVE',
           createdBy: 'USER1',

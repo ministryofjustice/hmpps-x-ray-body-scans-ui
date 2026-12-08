@@ -6,7 +6,7 @@ import nunjucks from 'nunjucks'
 import { setupNunjucksPermissions } from '@ministryofjustice/hmpps-prison-permissions-lib'
 import config from '../config'
 import logger from '../../logger'
-import { formatDisplayDate, formatDisplayDateTime, formatDisplayShortDate } from './dates'
+import { formatDisplayDate, formatDisplayDateTime, formatDisplayShortDate, nowInUk, todayInUk } from './dates'
 import { initialiseName } from './utils'
 import type { Prisoner } from '../data/interfaces/prisonerSearchApi'
 import { errorMessageForField, errorSummary } from '../forms/formErrors'
@@ -56,7 +56,8 @@ export default function nunjucksSetup(app: express.Express): nunjucks.Environmen
   njkEnv.addGlobal('canAddCaseNotToScan', canAddCaseNotToScan)
 
   // date handling
-  njkEnv.addGlobal('now', () => new Date())
+  njkEnv.addGlobal('now', nowInUk)
+  njkEnv.addGlobal('today', todayInUk)
   njkEnv.addFilter('formatDisplayShortDate', formatDisplayShortDate)
   njkEnv.addFilter('formatDisplayDate', formatDisplayDate)
   njkEnv.addFilter('formatDisplayDateTime', formatDisplayDateTime)

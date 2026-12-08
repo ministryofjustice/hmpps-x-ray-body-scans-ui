@@ -7,8 +7,8 @@ export const outcomes = ['NEGATIVE', 'INCONCLUSIVE', 'POSITIVE'] as const
 export type Outcome = (typeof outcomes)[number]
 
 export interface ListScansRequest extends PageRequest<'scanDate'> {
-  fromScanDate?: Date | undefined
-  toScanDate?: Date | undefined
+  fromScanDate?: Temporal.PlainDate | undefined
+  toScanDate?: Temporal.PlainDate | undefined
 }
 
 export interface CreateScanRequest extends Record<string, unknown> {
@@ -23,7 +23,7 @@ export interface UnifiedScanResponse {
   source: 'DPS' | 'NOMIS'
   id: string
   prisonerNumber: string
-  scanDate: Date | null
+  scanDate: Temporal.PlainDate | null
 }
 
 export interface ScanResponse extends UnifiedScanResponse {
@@ -31,17 +31,17 @@ export interface ScanResponse extends UnifiedScanResponse {
   id: string
   prisonerNumber: string
   prisonId: string
-  scanDate: Date
+  scanDate: Temporal.PlainDate
   justification: Justification
   justificationDescription: string
   outcome: Outcome
   outcomeDescription: string
   caseNoteId: string | null
   mergedFromPrisonerNumber: string | null
-  mergedAt: Date | null
-  createdAt: Date
+  mergedAt: Temporal.PlainDateTime | null
+  createdAt: Temporal.PlainDateTime
   createdBy: string
-  lastModifiedAt: Date
+  lastModifiedAt: Temporal.PlainDateTime
   lastModifiedBy: string
 }
 
@@ -49,7 +49,7 @@ export interface LegacyScanResponse extends UnifiedScanResponse {
   source: 'NOMIS'
   id: string
   prisonerNumber: string
-  scanDate: Date | null
+  scanDate: Temporal.PlainDate | null
   scanDetails: string | null
 }
 
@@ -72,8 +72,8 @@ export interface ScanSummaryResponse {
   atScanLimit: boolean
   latestScan: ScanResponse | LegacyScanResponse | null
   relevantAlerts: AlertResponse[] | null
-  fromScanDate: Date
-  toScanDate: Date
+  fromScanDate: Temporal.PlainDate
+  toScanDate: Temporal.PlainDate
 }
 
 export interface ScanSummaryResponseWithoutAlerts extends ScanSummaryResponse {
@@ -102,8 +102,8 @@ export interface ScanCaseNoteResponse {
   typeDescription: string
   subTypeDescription: string
   createdBy: string
-  createdAt: Date
-  occurredAt: Date
+  createdAt: Temporal.PlainDateTime
+  occurredAt: Temporal.PlainDateTime
   text: string
   amendments: ScanCaseNoteAmendmentResponse[]
 }
@@ -111,5 +111,5 @@ export interface ScanCaseNoteResponse {
 export interface ScanCaseNoteAmendmentResponse {
   text: string
   createdBy: string
-  createdAt: Date
+  createdAt: Temporal.PlainDateTime
 }

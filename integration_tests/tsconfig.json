@@ -2,7 +2,7 @@
   "extends": "@tsconfig/node26/tsconfig.json",
   "compilerOptions": {
     "noEmit": true,
-    "lib": ["es5", "dom", "es2015.promise"],
+    "lib": ["dom", "es2025", "ESNext.Collection", "ESNext.Temporal"],
     "types": ["@playwright/test"],
     "esModuleInterop": true,
     "skipLibCheck": true,

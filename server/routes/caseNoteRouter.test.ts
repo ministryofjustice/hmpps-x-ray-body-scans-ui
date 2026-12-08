@@ -15,6 +15,7 @@ import {
 import { mockPrisoner } from '../testutils/mocks/prisonerSearchApi'
 import { mockServices } from '../testutils/mocks/services'
 import { mockScanResponse, mockScanCaseNoteResponse } from '../testutils/mocks/xrayBodyScansApi'
+import { todayInUk } from '../utils/dates'
 import { canAddCaseNotToScan } from '../utils/scanPermissions'
 
 jest.mock('@ministryofjustice/hmpps-azure-telemetry')
@@ -53,7 +54,7 @@ afterEach(() => {
 
 describe('case note router', () => {
   describe('view case note', () => {
-    const scan = mockScanResponse(prisonerNumber, new Date())
+    const scan = mockScanResponse(prisonerNumber, todayInUk())
     const caseNote = mockScanCaseNoteResponse(scan)
     scan.caseNoteId = caseNote.id
     const url = `/prisoner/${prisonerNumber}/scan/${scan.id}/case-note`
@@ -132,7 +133,7 @@ describe('case note router', () => {
   })
 
   describe('add case note', () => {
-    const scan = mockScanResponse(prisonerNumber, new Date())
+    const scan = mockScanResponse(prisonerNumber, todayInUk())
     const url = `/prisoner/${prisonerNumber}/scan/${scan.id}/add-a-scan-case-note`
 
     beforeEach(() => {
