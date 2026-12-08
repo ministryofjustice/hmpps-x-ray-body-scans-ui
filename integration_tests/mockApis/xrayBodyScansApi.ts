@@ -1,6 +1,6 @@
 import type { SuperAgentRequest } from 'superagent'
 import { stubFor, stubPing } from './wiremock'
-import { formatIsoDate } from '../../server/utils/dates'
+import { formatIsoDate, formatIsoDateTime, todayInUk } from '../../server/utils/dates'
 import type { ErrorResponse } from '../../server/data/interfaces/errorResponse'
 import type { PageResponse } from '../../server/data/interfaces/pagination'
 import { emptyPageResponse } from '../../server/testutils/pagination'
@@ -31,7 +31,7 @@ export default {
     if (request?.includeAlerts) {
       queryParameters.includeAlerts = { equalTo: 'true' }
     }
-    const jsonBody = response ?? mockScanSummaryResponse({ prisonerNumber, now: new Date() })
+    const jsonBody = response ?? mockScanSummaryResponse({ prisonerNumber, today: todayInUk() })
     return stubFor({
       request: {
         method: 'GET',
@@ -107,8 +107,8 @@ export default {
       'text' in response
         ? {
             ...response,
-            createdAt: response.createdAt.toISOString(),
-            occurredAt: response.occurredAt.toISOString(),
+            createdAt: formatIsoDateTime(response.createdAt),
+            occurredAt: formatIsoDateTime(response.occurredAt),
           }
         : response
     return stubFor({
@@ -133,8 +133,8 @@ export default {
       'text' in response
         ? {
             ...response,
-            createdAt: response.createdAt.toISOString(),
-            occurredAt: response.occurredAt.toISOString(),
+            createdAt: formatIsoDateTime(response.createdAt),
+            occurredAt: formatIsoDateTime(response.occurredAt),
           }
         : response
     return stubFor({
@@ -181,8 +181,8 @@ function scanToRawScan(scan: ScanResponse | LegacyScanResponse) {
     : {
         ...scan,
         scanDate: formatIsoDate(scan.scanDate),
-        mergedAt: scan.mergedAt ? scan.mergedAt.toISOString() : null,
-        createdAt: scan.createdAt.toISOString(),
-        lastModifiedAt: scan.lastModifiedAt.toISOString(),
+        mergedAt: scan.mergedAt ? formatIsoDateTime(scan.mergedAt) : null,
+        createdAt: formatIsoDateTime(scan.createdAt),
+        lastModifiedAt: formatIsoDateTime(scan.lastModifiedAt),
       }
 }

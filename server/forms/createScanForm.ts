@@ -1,9 +1,7 @@
 import * as z from 'zod'
-import { daysAgo, formatIsoDate } from '../utils/dates'
+import { daysAgo, formatIsoDate, todayInUk } from '../utils/dates'
 import { justifications, outcomes } from '../data/interfaces/xrayBodyScansApi'
 import type { ZodErrorTree } from './formErrors'
-
-const dayMillis = 24 * 60 * 60 * 1000
 
 const errorMessages = {
   invalidScanDateOption: 'Select when the scan happened',
@@ -83,9 +81,10 @@ export const createScanForm = baseCreateScanForm
         throw new Error('unreachable')
       }
 
-      const date = new Date(year, month - 1, day, 12)
-
-      if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
+      let date: Temporal.PlainDate
+      try {
+        date = new Temporal.PlainDate(year, month, day)
+      } catch {
         // year, month or day wrapped around
         ctx.addIssue({
           code: 'custom',
@@ -95,8 +94,7 @@ export const createScanForm = baseCreateScanForm
         return
       }
 
-      const tomorrow = new Date()
-      tomorrow.setDate(tomorrow.getDate() + 1)
+      const tomorrow = todayInUk().add({ days: 1 })
       if (formatIsoDate(date) >= formatIsoDate(tomorrow)) {
         // future date
         ctx.addIssue({
@@ -137,11 +135,15 @@ export const createScanForm = baseCreateScanForm
 
     let scanDate: string
     if (scanDateOption === 'today') {
-      scanDate = formatIsoDate(new Date())
+      scanDate = formatIsoDate(todayInUk())
     } else if (scanDateOption === 'yesterday') {
-      scanDate = formatIsoDate(new Date(Date.now() - dayMillis))
+      scanDate = formatIsoDate(todayInUk().subtract({ days: 1 }))
     } else if (year && month && day) {
-      const date = new Date(Number.parseInt(year, 10), Number.parseInt(month, 10) - 1, Number.parseInt(day, 10), 12)
+      const date = new Temporal.PlainDate(
+        Number.parseInt(year, 10),
+        Number.parseInt(month, 10),
+        Number.parseInt(day, 10),
+      )
       scanDate = formatIsoDate(date)
     } else {
       // NB: unreachable because of previous refinement but needed to convince typescript

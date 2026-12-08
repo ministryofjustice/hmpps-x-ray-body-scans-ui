@@ -2,7 +2,7 @@ import { asSystem, RestClient } from '@ministryofjustice/hmpps-rest-client'
 import type { AuthenticationClient } from '@ministryofjustice/hmpps-auth-clients'
 import config from '../config'
 import logger from '../../logger'
-import { formatIsoDate } from '../utils/dates'
+import { formatIsoDate, parseIsoDate, parseIsoDateTime } from '../utils/dates'
 import type { PageResponse } from './interfaces/pagination'
 import type {
   CreateScanCaseNoteRequest,
@@ -38,17 +38,15 @@ export function convertRawScanResponse(
   if (scan.source === 'NOMIS') {
     return {
       ...scan,
-      // using midday in order to avoid daylight saving switches
-      scanDate: scan.scanDate ? new Date(`${scan.scanDate}T12:00:00`) : null,
+      scanDate: scan.scanDate ? parseIsoDate(scan.scanDate) : null,
     }
   }
   return {
     ...scan,
-    // using midday in order to avoid daylight saving switches
-    scanDate: new Date(`${scan.scanDate}T12:00:00`),
-    mergedAt: scan.mergedAt ? new Date(scan.mergedAt) : null,
-    createdAt: new Date(scan.createdAt),
-    lastModifiedAt: new Date(scan.lastModifiedAt),
+    scanDate: parseIsoDate(scan.scanDate),
+    mergedAt: scan.mergedAt ? parseIsoDateTime(scan.mergedAt) : null,
+    createdAt: parseIsoDateTime(scan.createdAt),
+    lastModifiedAt: parseIsoDateTime(scan.lastModifiedAt),
   }
 }
 
@@ -65,12 +63,12 @@ interface RawScanCaseNoteAmendmentResponse extends Omit<ScanCaseNoteAmendmentRes
 export function convertRawScanCaseNoteResponse(caseNote: RawScanCaseNoteResponse): ScanCaseNoteResponse {
   return {
     ...caseNote,
-    createdAt: new Date(caseNote.createdAt),
-    occurredAt: new Date(caseNote.occurredAt),
+    createdAt: parseIsoDateTime(caseNote.createdAt),
+    occurredAt: parseIsoDateTime(caseNote.occurredAt),
     amendments:
       caseNote.amendments?.map(amendment => ({
         ...amendment,
-        createdAt: new Date(amendment.createdAt),
+        createdAt: parseIsoDateTime(amendment.createdAt),
       })) ?? [],
   }
 }
@@ -85,9 +83,8 @@ export function convertRawScanSummaryResponse(summary: RawScanSummaryResponse): 
   return {
     ...summary,
     latestScan: summary.latestScan ? convertRawScanResponse(summary.latestScan) : null,
-    // using midday in order to avoid daylight saving switches
-    fromScanDate: new Date(`${summary.fromScanDate}T12:00:00`),
-    toScanDate: new Date(`${summary.toScanDate}T12:00:00`),
+    fromScanDate: parseIsoDate(summary.fromScanDate),
+    toScanDate: parseIsoDate(summary.toScanDate),
   }
 }
 

@@ -2,7 +2,7 @@ import type { Request, Response } from 'express'
 import logger from '../../logger'
 import { user } from '../routes/testutils/appSetup'
 import { mockAuditService } from '../testutils/mocks/auditService'
-import { fixedClock, now, yesterday } from '../testutils/fixedClock'
+import { fixedClock, today, yesterday } from '../testutils/fixedClock'
 import { emptyPageResponse, pageResponse } from '../testutils/pagination'
 import { internalServerErrorResponse, mockThrownError } from '../testutils/mocks/errorResponse'
 import { mockPrisonNamesImpl } from '../testutils/mocks/prisonService'
@@ -82,14 +82,14 @@ describe('getScanList', () => {
   it.each([
     {
       scenario: 'an empty page for someone with no scans or alerts',
-      scanSummary: mockScanSummaryResponse({ prisonerNumber, now, relevantAlerts: [] }),
+      scanSummary: mockScanSummaryResponse({ prisonerNumber, today, relevantAlerts: [] }),
       expectedAlertFlags: [],
     },
     {
       scenario: 'the scan summary for someone without alerts',
       scanSummary: mockScanSummaryResponse({
         prisonerNumber,
-        now,
+        today,
         nomisCount: 1,
         dpsCount: 2,
         negativeCount: 2,
@@ -101,7 +101,7 @@ describe('getScanList', () => {
       scenario: 'the scan summary for someone with alerts',
       scanSummary: mockScanSummaryResponse({
         prisonerNumber,
-        now,
+        today,
         relevantAlerts: [mockInternalSecretorAlert, mockDoNotScanAlert],
       }),
       expectedAlertFlags: [
@@ -137,7 +137,7 @@ describe('getScanList', () => {
     })
     expect(xrayBodyScansApiClient.listScans).toHaveBeenCalledWith(
       prisonerNumber,
-      { fromScanDate: expect.any(Date), toScanDate: expect.any(Date), page: 0 },
+      { fromScanDate: expect.any(Temporal.PlainDate), toScanDate: expect.any(Temporal.PlainDate), page: 0 },
       username,
     )
     expect(prisonService.getPrisonNames).not.toHaveBeenCalled()
@@ -148,34 +148,42 @@ describe('getScanList', () => {
       scenario: 'this year',
       year: undefined,
       expectedYearFilter: undefined,
-      expectedListScansRequest: { page: 0, fromScanDate: expect.any(Date), toScanDate: expect.any(Date) },
+      expectedListScansRequest: {
+        page: 0,
+        fromScanDate: expect.any(Temporal.PlainDate),
+        toScanDate: expect.any(Temporal.PlainDate),
+      },
     },
     {
       scenario: 'last year',
       year: '2025',
       expectedYearFilter: 2025,
-      expectedListScansRequest: { page: 0, fromScanDate: expect.any(Date), toScanDate: expect.any(Date) },
+      expectedListScansRequest: {
+        page: 0,
+        fromScanDate: expect.any(Temporal.PlainDate),
+        toScanDate: expect.any(Temporal.PlainDate),
+      },
     },
     {
       scenario: 'all years',
       year: 'all',
       expectedYearFilter: 'all',
-      expectedListScansRequest: { page: 0, fromScanDate: expect.any(Date) },
+      expectedListScansRequest: { page: 0, fromScanDate: expect.any(Temporal.PlainDate) },
     },
   ])('should show the scan list for $scenario', async ({ year, expectedYearFilter, expectedListScansRequest }) => {
-    const scanSummary = mockScanSummaryResponse({ prisonerNumber, now, relevantAlerts: [] })
+    const scanSummary = mockScanSummaryResponse({ prisonerNumber, today, relevantAlerts: [] })
     xrayBodyScansApiClient.getScanSummary.mockResolvedValueOnce(scanSummary)
     xrayBodyScansApiClient.listScans.mockResolvedValueOnce(
       pageResponse([
         {
-          ...mockScanResponse(prisonerNumber, now),
+          ...mockScanResponse(prisonerNumber, today),
           prisonId: 'LEI',
           justification: 'REASONABLE_SUSPICION',
           justificationDescription: 'Reasonable suspicion',
           outcome: 'POSITIVE',
           outcomeDescription: 'Positive',
         },
-        mockLegacyScanResponse(prisonerNumber, now),
+        mockLegacyScanResponse(prisonerNumber, today),
         mockLegacyScanResponse(prisonerNumber, null, 'pos'),
       ]),
     )
@@ -222,17 +230,17 @@ describe('getScanList', () => {
   })
 
   it('should highlight the scan that had a case note added', async () => {
-    const scanSummary = mockScanSummaryResponse({ prisonerNumber, now, relevantAlerts: [] })
+    const scanSummary = mockScanSummaryResponse({ prisonerNumber, today, relevantAlerts: [] })
     xrayBodyScansApiClient.getScanSummary.mockResolvedValueOnce(scanSummary)
     const scan = mockScanResponse(prisonerNumber, yesterday)
     xrayBodyScansApiClient.listScans.mockResolvedValueOnce(
       pageResponse([
         {
-          ...mockScanResponse(prisonerNumber, now),
+          ...mockScanResponse(prisonerNumber, today),
           id: '019fc832-0000-7000-0000-000000000001',
         },
         scan,
-        mockLegacyScanResponse(prisonerNumber, now),
+        mockLegacyScanResponse(prisonerNumber, today),
       ]),
     )
 
@@ -252,10 +260,10 @@ describe('getScanList', () => {
 
   it('should show pagination for long lists', async () => {
     xrayBodyScansApiClient.getScanSummary.mockResolvedValueOnce(
-      mockScanSummaryResponse({ prisonerNumber, now, relevantAlerts: [] }),
+      mockScanSummaryResponse({ prisonerNumber, today, relevantAlerts: [] }),
     )
     xrayBodyScansApiClient.listScans.mockResolvedValueOnce({
-      ...pageResponse(Array.from({ length: 20 }).map(() => mockLegacyScanResponse(prisonerNumber, now))),
+      ...pageResponse(Array.from({ length: 20 }).map(() => mockLegacyScanResponse(prisonerNumber, today))),
       number: 1,
       totalPages: 3,
       totalElements: 56,
@@ -277,7 +285,7 @@ describe('getScanList', () => {
     )
     expect(xrayBodyScansApiClient.listScans).toHaveBeenCalledWith(
       prisonerNumber,
-      { fromScanDate: expect.any(Date), toScanDate: expect.any(Date), page: 1 },
+      { fromScanDate: expect.any(Temporal.PlainDate), toScanDate: expect.any(Temporal.PlainDate), page: 1 },
       username,
     )
     expect(prisonService.getPrisonNames).not.toHaveBeenCalled()
@@ -296,10 +304,10 @@ describe('getScanList', () => {
     },
   ])('should show all scans for $scenario', async ({ year, expectedYearFilter }) => {
     xrayBodyScansApiClient.getScanSummary.mockResolvedValueOnce(
-      mockScanSummaryResponse({ prisonerNumber, now, relevantAlerts: [] }),
+      mockScanSummaryResponse({ prisonerNumber, today, relevantAlerts: [] }),
     )
     xrayBodyScansApiClient.listScans.mockResolvedValueOnce({
-      ...pageResponse(Array.from({ length: 31 }).map(() => mockLegacyScanResponse(prisonerNumber, now))),
+      ...pageResponse(Array.from({ length: 31 }).map(() => mockLegacyScanResponse(prisonerNumber, today))),
       number: 0,
       totalPages: 1,
       totalElements: 31,
@@ -321,7 +329,7 @@ describe('getScanList', () => {
     )
     expect(xrayBodyScansApiClient.listScans).toHaveBeenCalledWith(
       prisonerNumber,
-      { fromScanDate: expect.any(Date), toScanDate: expect.any(Date), page: 0, size: 5000 },
+      { fromScanDate: expect.any(Temporal.PlainDate), toScanDate: expect.any(Temporal.PlainDate), page: 0, size: 5000 },
       username,
     )
     expect(prisonService.getPrisonNames).not.toHaveBeenCalled()
@@ -337,7 +345,7 @@ describe('getScanList', () => {
     }
     if (error === 'scans') {
       xrayBodyScansApiClient.getScanSummary.mockResolvedValueOnce(
-        mockScanSummaryResponse({ prisonerNumber, now, relevantAlerts: [] }),
+        mockScanSummaryResponse({ prisonerNumber, today, relevantAlerts: [] }),
       )
       xrayBodyScansApiClient.listScans.mockRejectedValue(mockThrownError(internalServerErrorResponse))
     }
@@ -464,7 +472,7 @@ describe('postCreateScan', () => {
     }
     xrayBodyScansApiClient.createScan.mockResolvedValueOnce(scan)
     xrayBodyScansApiClient.getScanSummary.mockResolvedValueOnce(
-      mockScanSummaryResponse({ prisonerNumber, now, relevantAlerts: [] }),
+      mockScanSummaryResponse({ prisonerNumber, today, relevantAlerts: [] }),
     )
 
     req.body = body
@@ -517,7 +525,11 @@ describe('postCreateScan', () => {
   it('shows an update link if an internal secretor alert already exists', async () => {
     xrayBodyScansApiClient.createScan.mockResolvedValueOnce(mockScanResponse(prisonerNumber, yesterday))
     xrayBodyScansApiClient.getScanSummary.mockResolvedValueOnce(
-      mockScanSummaryResponse({ prisonerNumber, now, relevantAlerts: [mockInternalSecretorAlert, mockDoNotScanAlert] }),
+      mockScanSummaryResponse({
+        prisonerNumber,
+        today,
+        relevantAlerts: [mockInternalSecretorAlert, mockDoNotScanAlert],
+      }),
     )
 
     req.body = {

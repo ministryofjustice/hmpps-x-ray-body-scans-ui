@@ -7,11 +7,12 @@ import type {
   ScanSummaryResponseWithAlerts,
   ScanSummaryResponseWithoutAlerts,
 } from '../../data/interfaces/xrayBodyScansApi'
+import { nowInUk } from '../../utils/dates'
 
 const sampleId = '019f94a7-17cd-746f-b1df-5d4848da42e1'
 export function mockScanResponse(
   prisonerNumber: string,
-  scanDate: Date,
+  scanDate: Temporal.PlainDate,
   prisonId = 'MDI',
   createdBy = 'abc12a',
 ): ScanResponse {
@@ -28,9 +29,9 @@ export function mockScanResponse(
     caseNoteId: null,
     mergedAt: null,
     mergedFromPrisonerNumber: null,
-    createdAt: new Date(),
+    createdAt: nowInUk(),
     createdBy,
-    lastModifiedAt: new Date(),
+    lastModifiedAt: nowInUk(),
     lastModifiedBy: createdBy,
   }
 }
@@ -38,7 +39,7 @@ export function mockScanResponse(
 const sampleLegacyId = '715262'
 export function mockLegacyScanResponse(
   prisonerNumber: string,
-  scanDate: Date | null,
+  scanDate: Temporal.PlainDate | null,
   scanDetails: string | null = null,
 ): LegacyScanResponse {
   return {
@@ -55,7 +56,7 @@ export const nearingLimitThreshold = 100
 
 interface ScanSummaryMockOptions {
   prisonerNumber: string
-  now: Date
+  today: Temporal.PlainDate
   nomisCount?: number
   dpsCount?: number
   positiveCount?: number
@@ -73,7 +74,7 @@ export function mockScanSummaryResponse(
 export function mockScanSummaryResponse(options: ScanSummaryMockOptions): ScanSummaryResponse
 export function mockScanSummaryResponse({
   prisonerNumber,
-  now,
+  today,
   nomisCount = 0,
   dpsCount = 0,
   positiveCount = 0,
@@ -81,12 +82,7 @@ export function mockScanSummaryResponse({
   latestScan = null,
   relevantAlerts = null,
 }: ScanSummaryMockOptions): ScanSummaryResponse {
-  const today = new Date(now)
-  today.setHours(0, 0, 0, 0)
-  const startOfYear = new Date(now)
-  startOfYear.setDate(1)
-  startOfYear.setMonth(0)
-  startOfYear.setHours(0, 0, 0, 0)
+  const startOfYear = Temporal.PlainDate.from({ year: today.year, month: 1, day: 1 })
   const totalCount = nomisCount + dpsCount
   const inconclusiveCount = dpsCount - positiveCount - negativeCount
   const remainingScans = annualLimit - totalCount
@@ -132,8 +128,6 @@ export function mockScanCaseNoteResponse(
   scan: ScanResponse,
   additionalDetails: string | undefined = 'some notes',
 ): ScanCaseNoteResponse {
-  const occurredAt = new Date(scan.scanDate)
-  occurredAt.setHours(0, 0, 0, 0)
   return {
     id: caseNoteId,
     typeDescription: 'General',
@@ -143,9 +137,9 @@ Reason: ${scan.justificationDescription}
 Result: ${scan.outcomeDescription}
 ${additionalDetails ? `--\n${additionalDetails}` : ''}
     `.trim(),
-    occurredAt,
+    occurredAt: scan.scanDate.toPlainDateTime({ hour: 0, minute: 0, second: 0 }),
     createdBy: scan.createdBy,
-    createdAt: new Date(),
+    createdAt: nowInUk(),
     amendments: [],
   }
 }

@@ -47,7 +47,7 @@
   <div class="scan-summary-and-alerts govuk-grid-row">
     <section class="scan-summary govuk-grid-column-three-quarters" data-testid="scan-summary">
       <h2 class="govuk-heading-m">
-        X-ray body scans recorded in {{ scanSummary.fromScanDate.getFullYear() }}
+        X-ray body scans recorded in {{ scanSummary.fromScanDate.year }}
       </h2>
 
       {% if scanSummary.nomisCount %}
@@ -68,7 +68,7 @@
       <div class="scan-summary__container">
         <section class="scan-count__container" data-testid="scan-count">
           <h3 class="govuk-heading-s govuk-!-margin-bottom-2">
-            Scans in {{ scanSummary.fromScanDate.getFullYear() }}
+            Scans in {{ scanSummary.fromScanDate.year }}
           </h3>
 
           {{ scanCount(scanSummary) }}
@@ -261,7 +261,7 @@
 
       <p class="govuk-!-margin-bottom-6">
         {% if not yearFilter %}
-          No X-ray body scans have been recorded for this person in {{ now().getFullYear() }}.
+          No X-ray body scans have been recorded for this person in {{ now().year }}.
         {% elseif yearFilter === "all" %}
           No X-ray body scans have been recorded for this person.
         {% else %}

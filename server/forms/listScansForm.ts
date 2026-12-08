@@ -1,10 +1,11 @@
 /* eslint-disable no-param-reassign */
 import * as z from 'zod'
 import type { ListScansRequest } from '../data/interfaces/xrayBodyScansApi'
+import { todayInUk } from '../utils/dates'
 
 const historicYearsToShow = 2
 function getHistoricYears(): { currentYear: number; historicYears: number[] } {
-  const currentYear = new Date().getFullYear()
+  const { year: currentYear } = todayInUk()
   return {
     currentYear,
     historicYears: Array.from({ length: historicYearsToShow }).map((_, i) => currentYear - i - 1),
@@ -86,16 +87,15 @@ export const listScansForm = baseListScansForm
 
     const listScansRequest: ListScansRequest = { page, size, sort }
     if (year === 'all') {
-      listScansRequest.fromScanDate = new Date(2000, 0, 1, 12)
+      listScansRequest.fromScanDate = new Temporal.PlainDate(2000, 1, 1)
     } else if (typeof year === 'number') {
-      const fromScanDate = new Date(year, 0, 1, 12)
-      const toScanDate = new Date(year + 1, 0, 1, 12)
-      toScanDate.setDate(toScanDate.getDate() - 1)
+      const fromScanDate = new Temporal.PlainDate(year, 1, 1)
+      const toScanDate = new Temporal.PlainDate(year + 1, 1, 1).subtract({ days: 1 })
       listScansRequest.fromScanDate = fromScanDate
       listScansRequest.toScanDate = toScanDate
     } else {
-      const fromScanDate = new Date(currentYear, 0, 1, 12)
-      const toScanDate = new Date()
+      const fromScanDate = new Temporal.PlainDate(currentYear, 1, 1)
+      const toScanDate = todayInUk()
       listScansRequest.fromScanDate = fromScanDate
       listScansRequest.toScanDate = toScanDate
     }

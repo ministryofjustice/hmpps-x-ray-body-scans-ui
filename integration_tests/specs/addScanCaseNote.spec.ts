@@ -1,6 +1,6 @@
 import { type Page, expect, test } from '@playwright/test'
 import { DEFAULT_ROLES, login, resetStubs } from '../testUtils'
-import { daysAgo } from '../../server/utils/dates'
+import { daysAgo, formatIsoDate, todayInUk } from '../../server/utils/dates'
 import type { ScanResponse } from '../../server/data/interfaces/xrayBodyScansApi'
 import { internalServerErrorResponse, notFoundErrorResponse } from '../../server/testutils/mocks/errorResponse'
 import { pageResponse } from '../../server/testutils/pagination'
@@ -24,11 +24,11 @@ import ScanListPage from '../pages/scanListPage'
 const prisonerNumber = 'A1234BC'
 const prisoner = mockPrisoner(prisonerNumber)
 const scanId = '019f94a7-17cd-746f-b1df-5d4848da42e1'
-const now = new Date()
+const today = todayInUk()
 
 const startAtPath = `/prisoner/${prisonerNumber}/scan/${scanId}/add-a-scan-case-note`
 
-const scan = mockScanResponse(prisonerNumber, now)
+const scan = mockScanResponse(prisonerNumber, today)
 scan.id = scanId
 const caseNote = mockScanCaseNoteResponse(scan)
 
@@ -192,7 +192,7 @@ test.describe('Add scan case note page', () => {
         prisonerSearchApi.stubGetPrisoner(prisonerNumber, {
           ...prisoner,
           previousPrisonId: 'LEI',
-          previousPrisonLeavingDate: daysAgo(5).toISOString(),
+          previousPrisonLeavingDate: formatIsoDate(daysAgo(5)),
         }),
       ])
     }
@@ -252,12 +252,12 @@ test.describe('Add scan case note page', () => {
         prisonRegisterApi.stubAllPrisons(),
         xrayBodyScansApi.stubGetScanSummary(
           prisonerNumber,
-          mockScanSummaryResponse({ prisonerNumber, now, relevantAlerts: [] }),
+          mockScanSummaryResponse({ prisonerNumber, today, relevantAlerts: [] }),
         ),
         xrayBodyScansApi.stubListScans(
           prisonerNumber,
           pageResponse([
-            { ...mockScanResponse(prisonerNumber, now), id: '019fc832-0000-7000-0000-000000000001' },
+            { ...mockScanResponse(prisonerNumber, today), id: '019fc832-0000-7000-0000-000000000001' },
             scan,
           ]),
         ),

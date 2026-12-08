@@ -1,5 +1,5 @@
 import type { Request } from 'express'
-import { fixedClock, now } from '../testutils/fixedClock'
+import { fixedClock, today } from '../testutils/fixedClock'
 import { type ListScansForm, type ListScansFormInput, listScansForm } from './listScansForm'
 
 beforeAll(() => {
@@ -13,7 +13,7 @@ describe('listScansForm', () => {
     expect(result.data).toEqual<ListScansForm>({
       historicYears: [2025, 2024],
       yearFilter: undefined,
-      listScansRequest: { fromScanDate: new Date(2026, 0, 1, 12), toScanDate: now, page: 0 },
+      listScansRequest: { fromScanDate: new Temporal.PlainDate(2026, 1, 1), toScanDate: today, page: 0 },
     })
   })
 
@@ -21,37 +21,49 @@ describe('listScansForm', () => {
     {
       year: '',
       expectedYearFilter: undefined,
-      expectedScanDateFilters: { fromScanDate: new Date(2026, 0, 1, 12), toScanDate: now },
+      expectedScanDateFilters: { fromScanDate: new Temporal.PlainDate(2026, 1, 1), toScanDate: today },
     },
     {
       year: undefined,
       expectedYearFilter: undefined,
-      expectedScanDateFilters: { fromScanDate: new Date(2026, 0, 1, 12), toScanDate: now },
+      expectedScanDateFilters: { fromScanDate: new Temporal.PlainDate(2026, 1, 1), toScanDate: today },
     },
     {
       year: '2025',
       expectedYearFilter: 2025,
-      expectedScanDateFilters: { fromScanDate: new Date(2025, 0, 1, 12), toScanDate: new Date(2025, 11, 31, 12) },
+      expectedScanDateFilters: {
+        fromScanDate: new Temporal.PlainDate(2025, 1, 1),
+        toScanDate: new Temporal.PlainDate(2025, 12, 31),
+      },
     },
     {
       year: '2024',
       expectedYearFilter: 2024,
-      expectedScanDateFilters: { fromScanDate: new Date(2024, 0, 1, 12), toScanDate: new Date(2024, 11, 31, 12) },
+      expectedScanDateFilters: {
+        fromScanDate: new Temporal.PlainDate(2024, 1, 1),
+        toScanDate: new Temporal.PlainDate(2024, 12, 31),
+      },
     },
     {
       year: ' 2024 ',
       expectedYearFilter: 2024,
-      expectedScanDateFilters: { fromScanDate: new Date(2024, 0, 1, 12), toScanDate: new Date(2024, 11, 31, 12) },
+      expectedScanDateFilters: {
+        fromScanDate: new Temporal.PlainDate(2024, 1, 1),
+        toScanDate: new Temporal.PlainDate(2024, 12, 31),
+      },
     },
     {
       year: ['last', '2024'],
       expectedYearFilter: 2024,
-      expectedScanDateFilters: { fromScanDate: new Date(2024, 0, 1, 12), toScanDate: new Date(2024, 11, 31, 12) },
+      expectedScanDateFilters: {
+        fromScanDate: new Temporal.PlainDate(2024, 1, 1),
+        toScanDate: new Temporal.PlainDate(2024, 12, 31),
+      },
     },
     {
       year: 'all',
       expectedYearFilter: 'all' as const,
-      expectedScanDateFilters: { fromScanDate: new Date(2000, 0, 1, 12) },
+      expectedScanDateFilters: { fromScanDate: new Temporal.PlainDate(2000, 1, 1) },
     },
   ])('should parse a form with year $year', ({ year, expectedYearFilter, expectedScanDateFilters }) => {
     const result = listScansForm.safeParse({ year } satisfies Request['query'] satisfies ListScansFormInput)
@@ -76,7 +88,7 @@ describe('listScansForm', () => {
     expect(result.data).toEqual<ListScansForm>({
       historicYears: [2025, 2024],
       yearFilter: undefined,
-      listScansRequest: { fromScanDate: new Date(2026, 0, 1, 12), toScanDate: now, page: 0 },
+      listScansRequest: { fromScanDate: new Temporal.PlainDate(2026, 1, 1), toScanDate: today, page: 0 },
     })
   })
 
@@ -94,7 +106,7 @@ describe('listScansForm', () => {
     expect(result.data).toEqual<ListScansForm>({
       historicYears: [2025, 2024],
       yearFilter: undefined,
-      listScansRequest: { fromScanDate: new Date(2026, 0, 1, 12), toScanDate: now, page: expected },
+      listScansRequest: { fromScanDate: new Temporal.PlainDate(2026, 1, 1), toScanDate: today, page: expected },
     })
   })
 
@@ -104,7 +116,7 @@ describe('listScansForm', () => {
     expect(result.data).toEqual<ListScansForm>({
       historicYears: [2025, 2024],
       yearFilter: undefined,
-      listScansRequest: { fromScanDate: new Date(2026, 0, 1, 12), toScanDate: now, page: 0 },
+      listScansRequest: { fromScanDate: new Temporal.PlainDate(2026, 1, 1), toScanDate: today, page: 0 },
     })
   })
 
@@ -113,13 +125,16 @@ describe('listScansForm', () => {
       scenario: 'this year',
       year: undefined,
       expectedYearFilter: undefined,
-      expectedScanDateFilters: { fromScanDate: new Date(2026, 0, 1, 12), toScanDate: now },
+      expectedScanDateFilters: { fromScanDate: new Temporal.PlainDate(2026, 1, 1), toScanDate: today },
     },
     {
       scenario: 'last year',
       year: '2025',
       expectedYearFilter: 2025,
-      expectedScanDateFilters: { fromScanDate: new Date(2025, 0, 1, 12), toScanDate: new Date(2025, 11, 31, 12) },
+      expectedScanDateFilters: {
+        fromScanDate: new Temporal.PlainDate(2025, 1, 1),
+        toScanDate: new Temporal.PlainDate(2025, 12, 31),
+      },
     },
   ])('should parse a form with all pages for $scenario', ({ year, expectedYearFilter, expectedScanDateFilters }) => {
     const result = listScansForm.safeParse({
@@ -149,7 +164,7 @@ describe('listScansForm', () => {
       yearFilter: 'all',
       listScansRequest: {
         page: 0,
-        fromScanDate: new Date(2000, 0, 1, 12),
+        fromScanDate: new Temporal.PlainDate(2000, 1, 1),
       },
     })
   })
@@ -165,8 +180,8 @@ describe('listScansForm', () => {
       historicYears: [2025, 2024],
       yearFilter: undefined,
       listScansRequest: {
-        fromScanDate: new Date(2026, 0, 1, 12),
-        toScanDate: now,
+        fromScanDate: new Temporal.PlainDate(2026, 1, 1),
+        toScanDate: today,
         page: 0,
         sort: expected,
       },
@@ -180,8 +195,8 @@ describe('listScansForm', () => {
       historicYears: [2025, 2024],
       yearFilter: undefined,
       listScansRequest: {
-        fromScanDate: new Date(2026, 0, 1, 12),
-        toScanDate: now,
+        fromScanDate: new Temporal.PlainDate(2026, 1, 1),
+        toScanDate: today,
         page: 0,
         sort: undefined,
       },

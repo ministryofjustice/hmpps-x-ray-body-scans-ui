@@ -2,7 +2,7 @@ import nock from 'nock'
 import type { AuthenticationClient } from '@ministryofjustice/hmpps-auth-clients'
 import config from '../config'
 import { internalServerErrorResponse, notFoundErrorResponse } from '../testutils/mocks/errorResponse'
-import { fixedClock, now, yesterday } from '../testutils/fixedClock'
+import { fixedClock, now, today, yesterday } from '../testutils/fixedClock'
 import {
   mockScanResponse,
   mockLegacyScanResponse,
@@ -48,7 +48,7 @@ describe('X-ray body scans API client', () => {
     ...mockScanCaseNoteResponse(scanResponse, 'nothing of interest detected'),
     createdAt: now,
   }
-  const scanSummary = mockScanSummaryResponse({ prisonerNumber, now })
+  const scanSummary = mockScanSummaryResponse({ prisonerNumber, today })
 
   let xrayBodyScansApiClient: XrayBodyScansApiClient
   let mockAuthenticationClient: jest.Mocked<AuthenticationClient>
@@ -79,10 +79,10 @@ describe('X-ray body scans API client', () => {
         createdAt: '2026-07-24T12:07:41',
         lastModifiedAt: '2026-07-24T11:07:41Z',
       })
-      expect(response.scanDate).toBeInstanceOf(Date)
+      expect(response.scanDate).toBeInstanceOf(Temporal.PlainDate)
       expect(response.mergedAt).toBeNull()
-      expect(response.createdAt).toBeInstanceOf(Date)
-      expect(response.lastModifiedAt).toBeInstanceOf(Date)
+      expect(response.createdAt).toBeInstanceOf(Temporal.PlainDateTime)
+      expect(response.lastModifiedAt).toBeInstanceOf(Temporal.PlainDateTime)
 
       response = convertRawScanResponse({
         ...scanResponse,
@@ -91,20 +91,20 @@ describe('X-ray body scans API client', () => {
         createdAt: '2026-07-24T12:07:41',
         lastModifiedAt: '2026-07-24T11:07:41Z',
       })
-      expect(response.scanDate).toBeInstanceOf(Date)
-      expect(response.mergedAt).toBeInstanceOf(Date)
-      expect(response.createdAt).toBeInstanceOf(Date)
-      expect(response.lastModifiedAt).toBeInstanceOf(Date)
-      expect(response.scanDate.getDate()).toEqual(23)
-      expect(response.mergedAt!.getUTCHours()).toEqual(11)
-      expect(response.createdAt.getHours()).toEqual(12)
-      expect(response.lastModifiedAt.getUTCHours()).toEqual(11)
+      expect(response.scanDate).toBeInstanceOf(Temporal.PlainDate)
+      expect(response.mergedAt).toBeInstanceOf(Temporal.PlainDateTime)
+      expect(response.createdAt).toBeInstanceOf(Temporal.PlainDateTime)
+      expect(response.lastModifiedAt).toBeInstanceOf(Temporal.PlainDateTime)
+      expect(response.scanDate.day).toEqual(23)
+      expect(response.mergedAt!.hour).toEqual(12)
+      expect(response.createdAt.hour).toEqual(12)
+      expect(response.lastModifiedAt.hour).toEqual(12)
 
       let legacyResponse = convertRawScanResponse({
         ...legacyScanResponse,
         scanDate: '2026-07-23',
       })
-      expect(legacyResponse.scanDate).toBeInstanceOf(Date)
+      expect(legacyResponse.scanDate).toBeInstanceOf(Temporal.PlainDate)
       legacyResponse = convertRawScanResponse({
         ...legacyScanResponse,
         scanDate: null,
@@ -125,9 +125,9 @@ describe('X-ray body scans API client', () => {
           },
         ],
       })
-      expect(response.createdAt).toBeInstanceOf(Date)
-      expect(response.occurredAt).toBeInstanceOf(Date)
-      expect(response.amendments[0].createdAt).toBeInstanceOf(Date)
+      expect(response.createdAt).toBeInstanceOf(Temporal.PlainDateTime)
+      expect(response.occurredAt).toBeInstanceOf(Temporal.PlainDateTime)
+      expect(response.amendments[0].createdAt).toBeInstanceOf(Temporal.PlainDateTime)
     })
 
     it.each([
@@ -157,16 +157,16 @@ describe('X-ray body scans API client', () => {
         toScanDate: '2026-07-31', // UTC+1
       })
       if (latestScan) {
-        expect(response.latestScan?.scanDate).toBeInstanceOf(Date)
+        expect(response.latestScan?.scanDate).toBeInstanceOf(Temporal.PlainDate)
       } else {
         expect(response.latestScan).toBeNull()
       }
-      expect(response.fromScanDate).toBeInstanceOf(Date)
-      expect(response.fromScanDate.getMonth()).toEqual(0)
-      expect(response.fromScanDate.getDate()).toEqual(1)
-      expect(response.toScanDate).toBeInstanceOf(Date)
-      expect(response.toScanDate.getMonth()).toEqual(6)
-      expect(response.toScanDate.getDate()).toEqual(31)
+      expect(response.fromScanDate).toBeInstanceOf(Temporal.PlainDate)
+      expect(response.fromScanDate.month).toEqual(1)
+      expect(response.fromScanDate.day).toEqual(1)
+      expect(response.toScanDate).toBeInstanceOf(Temporal.PlainDate)
+      expect(response.toScanDate.month).toEqual(7)
+      expect(response.toScanDate.day).toEqual(31)
     })
   })
 
@@ -194,7 +194,7 @@ describe('X-ray body scans API client', () => {
         })
 
       const response = await xrayBodyScansApiClient.getScanSummary(prisonerNumber, { includeAlerts }, username)
-      expect(response.fromScanDate).toBeInstanceOf(Date)
+      expect(response.fromScanDate).toBeInstanceOf(Temporal.PlainDate)
       if (includeAlerts) {
         expect(response.relevantAlerts).toBeInstanceOf(Array)
       } else {
@@ -211,7 +211,7 @@ describe('X-ray body scans API client', () => {
       const response = await xrayBodyScansApiClient.getScan(scanId, username)
       const expected = {
         ...scanResponse,
-        scanDate: expect.any(Date),
+        scanDate: expect.any(Temporal.PlainDate),
       }
       expect(response).toEqual(expected)
     })
@@ -289,15 +289,15 @@ describe('X-ray body scans API client', () => {
       {
         scenario: 'with date range filters',
         request: {
-          fromScanDate: new Date(2026, 0, 1, 12),
-          toScanDate: new Date(2026, 6, 31, 12),
+          fromScanDate: new Temporal.PlainDate(2026, 1, 1),
+          toScanDate: new Temporal.PlainDate(2026, 7, 31),
         },
         expectedQueryParameters: { fromScanDate: '2026-01-01', toScanDate: '2026-07-31' },
       },
       {
         scenario: 'with pagination',
         request: {
-          fromScanDate: new Date(2026, 0, 1, 12),
+          fromScanDate: new Temporal.PlainDate(2026, 1, 1),
           page: 2,
           size: 10,
           sort: ['scanDate,DESC'],
@@ -333,9 +333,9 @@ describe('X-ray body scans API client', () => {
       expect(response.content).toHaveLength(2)
       const [dpsScan, nomisScan] = response.content
       expect(dpsScan.source).toEqual('DPS')
-      if (dpsScan.source === 'DPS') expect(dpsScan.scanDate).toBeInstanceOf(Date)
+      if (dpsScan.source === 'DPS') expect(dpsScan.scanDate).toBeInstanceOf(Temporal.PlainDate)
       expect(nomisScan.source).toEqual('NOMIS')
-      if (nomisScan.source === 'NOMIS') expect(nomisScan.scanDate).toBeInstanceOf(Date)
+      if (nomisScan.source === 'NOMIS') expect(nomisScan.scanDate).toBeInstanceOf(Temporal.PlainDate)
     })
   })
 
@@ -350,7 +350,7 @@ describe('X-ray body scans API client', () => {
       }
       const expectedResponse: ScanResponse = {
         ...scanResponse,
-        scanDate: new Date(2026, 6, 1, 12),
+        scanDate: new Temporal.PlainDate(2026, 7, 1),
         justification: scanData.justification,
         justificationDescription: 'Intelligence',
         outcome: scanData.outcome,
