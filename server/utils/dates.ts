@@ -26,7 +26,8 @@ export function parseIsoDate(input: string): Temporal.PlainDate {
 }
 
 /**
- * Parses ISO date strings including time (offset from UTC is optional and converted to be Europe/London)
+ * Parses ISO and RFC 9557 date strings including time (converted to be Europe/London).
+ * When offset from UTC or time zone are not provided, assumed to be Europe/London.
  *
  * Example: `2026-07-24T12:07:41+01:00` → `PlainDateTime`
  */
@@ -35,7 +36,7 @@ export function parseIsoDateTime(input: string): Temporal.PlainDateTime {
     throw new Error('Temporal error: missing time')
   }
   if (input.endsWith('Z')) {
-    // UTC 'Z' suffix is unsupported by Temporal.PlainDateTime.from
+    // UTC 'Z' suffix is unsupported by temporal api
     return Temporal.PlainDateTime.from(input.slice(0, -1), { overflow: 'reject' })
       .toZonedDateTime('UTC')
       .withTimeZone(ukTimezone)
@@ -44,7 +45,11 @@ export function parseIsoDateTime(input: string): Temporal.PlainDateTime {
   try {
     return Temporal.ZonedDateTime.from(input, { overflow: 'reject' }).withTimeZone(ukTimezone).toPlainDateTime()
   } catch {
-    return Temporal.PlainDateTime.from(input, { overflow: 'reject' })
+    try {
+      return Temporal.Instant.from(input).toZonedDateTimeISO(ukTimezone).toPlainDateTime()
+    } catch {
+      return Temporal.PlainDateTime.from(input, { overflow: 'reject' })
+    }
   }
 }
 
@@ -66,7 +71,7 @@ export function formatIsoDate(
 }
 
 /**
- * Parses date-times including time
+ * Formats date-times including time and offset from UTC
  *
  * Example: `PlainDateTime` → `2026-07-24T12:07:41+01:00`
  */
@@ -77,7 +82,12 @@ export function formatIsoDateTime(dateTime: Temporal.PlainDateTime | null | unde
   if (!(dateTime instanceof Temporal.PlainDateTime)) {
     return undefined
   }
-  return dateTime.toString({ calendarName: 'never', smallestUnit: 'seconds', roundingMode: 'floor' })
+  return dateTime.toZonedDateTime(ukTimezone).toString({
+    calendarName: 'never',
+    timeZoneName: 'never',
+    smallestUnit: 'seconds',
+    roundingMode: 'floor',
+  })
 }
 
 /**
