@@ -4,7 +4,7 @@ import { daysAgo, formatDisplayDate, formatIsoDate, todayInUk } from '../../serv
 import type { ScanResponse } from '../../server/data/interfaces/xrayBodyScansApi'
 import { internalServerErrorResponse, notFoundErrorResponse } from '../../server/testutils/mocks/errorResponse'
 import { emptyPageResponse, pageResponse } from '../../server/testutils/pagination'
-import { caseloadLEI } from '../../server/testutils/mocks/prisonApi'
+import { caseloadLEI } from '../../server/testutils/mocks/componentsApi'
 import { mockPrisoner } from '../../server/testutils/mocks/prisonerSearchApi'
 import {
   mockDoNotScanAlert,

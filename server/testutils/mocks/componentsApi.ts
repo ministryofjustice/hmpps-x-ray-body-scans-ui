@@ -1,6 +1,22 @@
 import type { Locals } from 'express'
+import type CaseLoad from '@ministryofjustice/hmpps-connect-dps-components/dist/types/CaseLoad'
 import type Service from '@ministryofjustice/hmpps-connect-dps-components/dist/types/Service'
-import type { CaseLoad } from '../../data/interfaces/prisonApi'
+
+export const caseloadLEI: CaseLoad = {
+  caseLoadId: 'LEI',
+  description: 'Leeds (HMP)',
+  type: 'INST',
+  caseloadFunction: 'GENERAL',
+  currentlyActive: true,
+}
+
+export const caseloadMDI: CaseLoad = {
+  caseLoadId: 'MDI',
+  description: 'Moorland (HMP & YOI)',
+  type: 'INST',
+  caseloadFunction: 'GENERAL',
+  currentlyActive: true,
+}
 
 export function mockComponentsResponse(
   caseLoad: CaseLoad | null = null,

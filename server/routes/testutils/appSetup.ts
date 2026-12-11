@@ -10,8 +10,7 @@ import { PrisonService } from '../../services/prisonService'
 import type { PrisonUser } from '../../interfaces/hmppsUser'
 import setUpWebSession from '../../middleware/setUpWebSession'
 import createUserToken from '../../testutils/createUserToken'
-import { mockComponentsResponse, mockXrayBodyScansService } from '../../testutils/mocks/componentsApi'
-import { caseloadMDI } from '../../testutils/mocks/prisonApi'
+import { caseloadMDI, mockComponentsResponse, mockXrayBodyScansService } from '../../testutils/mocks/componentsApi'
 import { mockPrisoner } from '../../testutils/mocks/prisonerSearchApi'
 
 jest.mock('../../services/auditService')

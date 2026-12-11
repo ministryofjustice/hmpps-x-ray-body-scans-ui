@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import hmppsAuth from '../mockApis/hmppsAuth'
+import manageUsersApi from '../mockApis/manageUsersApi'
 import microFrontendComponents from '../mockApis/microFrontendComponents'
 import tokenVerification from '../mockApis/tokenVerification'
 import prisonApi from '../mockApis/prisonApi'
@@ -10,7 +11,15 @@ import xrayBodyScansApi from '../mockApis/xrayBodyScansApi'
 import { resetStubs } from '../testUtils'
 
 // NB: add new mock apis here:
-const mockApis = [hmppsAuth, tokenVerification, prisonApi, prisonRegisterApi, prisonerSearchApi, xrayBodyScansApi]
+const mockApis = [
+  hmppsAuth,
+  tokenVerification,
+  manageUsersApi,
+  prisonApi,
+  prisonRegisterApi,
+  prisonerSearchApi,
+  xrayBodyScansApi,
+]
 
 test.describe('Health', () => {
   test.beforeEach(async () => {
