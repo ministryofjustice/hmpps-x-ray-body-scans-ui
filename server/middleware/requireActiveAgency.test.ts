@@ -1,6 +1,10 @@
 import type { Request, Response, NextFunction } from 'express'
-import { mockComponentsResponse, mockService, mockXrayBodyScansService } from '../testutils/mocks/componentsApi'
-import { caseloadMDI } from '../testutils/mocks/prisonApi'
+import {
+  caseloadMDI,
+  mockComponentsResponse,
+  mockService,
+  mockXrayBodyScansService,
+} from '../testutils/mocks/componentsApi'
 import { requireActiveAgency } from './requireActiveAgency'
 
 describe('requireActiveAgency', () => {

@@ -51,7 +51,7 @@ export default function createApp(services: Services): express.Application {
       requestOptions: { includeSharedData: true, environmentName: config.environmentName },
     }),
   )
-  app.use(retrieveCaseLoadData({ logger, prisonApiConfig: config.apis.prisonApi }))
+  app.use(retrieveCaseLoadData({ logger, manageUsersApiConfig: config.apis.manageUsersApi }))
   app.use(
     telemetryMiddleware.addUserMetadataToTelemetry({
       getAttributes: req => ({ username: req.user?.username }),

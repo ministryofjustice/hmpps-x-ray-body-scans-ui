@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test'
 import { login, resetStubs } from '../testUtils'
 import hmppsAuth from '../mockApis/hmppsAuth'
+import manageUsersApi from '../mockApis/manageUsersApi'
 import microFrontendComponents from '../mockApis/microFrontendComponents'
-import prisonApi from '../mockApis/prisonApi'
 import NotFound from '../pages/notFoundPage'
 
 // NB: using the 404 page in order to avoid role/case load checks
@@ -13,7 +13,7 @@ test.describe('Signing in and fallback header', () => {
   test.beforeEach(async () => {
     await Promise.all([
       microFrontendComponents.stubUnavailable(), // in order to force fallback header to show
-      prisonApi.stubMyCaseloads([]), // dps-components lib tries prison-api if MFE did not load shared metadata
+      manageUsersApi.stubMyCaseloads([]), // dps-components lib tries prison-api if MFE did not load shared metadata
     ])
   })
 

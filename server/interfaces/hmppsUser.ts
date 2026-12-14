@@ -1,5 +1,5 @@
 import type { UUID } from 'node:crypto'
-import type { CaseLoad } from '../data/interfaces/prisonApi'
+import type CaseLoad from '@ministryofjustice/hmpps-connect-dps-components/dist/types/CaseLoad'
 
 export type AuthSource = 'nomis' | 'delius' | 'external' | 'azuread'
 

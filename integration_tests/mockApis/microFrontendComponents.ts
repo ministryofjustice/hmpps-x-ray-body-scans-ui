@@ -2,8 +2,7 @@ import type { SuperAgentRequest } from 'superagent'
 import type CaseLoad from '@ministryofjustice/hmpps-connect-dps-components/dist/types/CaseLoad'
 import type Service from '@ministryofjustice/hmpps-connect-dps-components/dist/types/Service'
 import { stubFor, stubPing } from './wiremock'
-import { mockService, mockXrayBodyScansService } from '../../server/testutils/mocks/componentsApi'
-import { caseloadMDI } from '../../server/testutils/mocks/prisonApi'
+import { caseloadMDI, mockService, mockXrayBodyScansService } from '../../server/testutils/mocks/componentsApi'
 
 export default {
   stubPing: (httpStatus = 200): SuperAgentRequest => stubPing('/frontend-components', httpStatus),

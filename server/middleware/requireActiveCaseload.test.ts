@@ -2,7 +2,7 @@ import type { Request, Response, NextFunction } from 'express'
 import logger from '../../logger'
 import type { PrisonUser } from '../interfaces/hmppsUser'
 import { user } from '../routes/testutils/appSetup'
-import { caseloadLEI, caseloadMDI } from '../testutils/mocks/prisonApi'
+import { caseloadLEI, caseloadMDI } from '../testutils/mocks/componentsApi'
 import { requireActiveCaseload } from './requireActiveCaseload'
 
 jest.mock('../../logger')

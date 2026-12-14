@@ -3,7 +3,7 @@ import { DEFAULT_ROLES, login, resetStubs } from '../testUtils'
 import { daysAgo, formatIsoDate, todayInUk } from '../../server/utils/dates'
 import type { ScanResponse } from '../../server/data/interfaces/xrayBodyScansApi'
 import { badRequestErrorResponse, notFoundErrorResponse } from '../../server/testutils/mocks/errorResponse'
-import { caseloadLEI } from '../../server/testutils/mocks/prisonApi'
+import { caseloadLEI } from '../../server/testutils/mocks/componentsApi'
 import { mockPrisoner } from '../../server/testutils/mocks/prisonerSearchApi'
 import {
   mockDoNotScanAlert,
