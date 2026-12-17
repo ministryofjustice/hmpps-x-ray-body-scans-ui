@@ -30,7 +30,7 @@
     "npm": "^12"
   },
   "dependencies": {
-    "@aws-sdk/client-sqs": "3.1185.0",
+    "@aws-sdk/client-sqs": "3.1188.0",
     "@ministryofjustice/frontend": "13.0.1",
     "@ministryofjustice/hmpps-auth-clients": "3.1.0",
     "@ministryofjustice/hmpps-azure-telemetry": "1.3.0",
@@ -39,7 +39,7 @@
     "@ministryofjustice/hmpps-monitoring": "2.2.0",
     "@ministryofjustice/hmpps-prison-permissions-lib": "6.0.0",
     "@ministryofjustice/hmpps-rest-client": "2.3.0",
-    "@sentry/node": "11.24.0",
+    "@sentry/node": "11.25.0",
     "bunyan": "^1.8.15",
     "bunyan-format": "^0.2.1",
     "compression": "^1.8.2",
@@ -49,7 +49,7 @@
     "express": "^5.3.0",
     "express-session": "^1.19.0",
     "govuk-frontend": "6.6.0",
-    "helmet": "8.3.0",
+    "helmet": "9.0.0",
     "http-errors": "^2.0.1",
     "jwt-decode": "^4.0.0",
     "nocache": "^4.0.0",
@@ -94,7 +94,7 @@
     "jsonwebtoken": "^9.0.3",
     "lint-staged": "17.7.0",
     "nock": "15.0.7",
-    "sass": "1.108.2",
+    "sass": "1.109.0",
     "supertest": "7.3.2",
     "ts-jest": "29.4.15",
     "typescript": "^6.0.3"
